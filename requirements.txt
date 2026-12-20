@@ -4,3 +4,4 @@ shapely>=2.0
 pillow>=9.0
 scipy>=1.10
 networkx>=3.0
+mapbox-earcut>=1.0

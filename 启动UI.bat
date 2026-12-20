@@ -10,7 +10,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo Starting Dual Color Wave UI at http://127.0.0.1:8765/
+echo Starting Dual Color Wave UI at http://127.0.0.1:8786/
 echo The browser should open automatically. If not, open the address above.
-python wave_gui.py --port 8765
+python wave_gui.py --port 8786
 pause

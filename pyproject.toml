@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dual-color-wave"
-version = "1.1.0"
-description = "灰度图 + 封闭 3D 模型 -> 双色波浪混色 STL（Bambu Studio 多零件对象），附 CLI 与本地网页 UI"
+version = "2.0.0"
+description = "灰度图 + 封闭 3D 模型 -> 双色波浪纹理 3MF 与 STL，附 CLI 与本地网页 UI"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "yinbaozong" }]
@@ -33,6 +33,7 @@ dependencies = [
     "pillow>=9.0",
     "scipy>=1.10",
     "networkx>=3.0",
+    "mapbox-earcut>=1.0",
 ]
 
 [project.urls]
@@ -43,3 +44,8 @@ dual-color-wave = "dual_color_wave:main"
 
 [tool.setuptools]
 py-modules = ["dual_color_wave", "wave_gui"]
+
+packages = ["studio"]
+
+[tool.setuptools.package-data]
+studio = ["*.js", "*.html", "*.css", "THREE-LICENSE"]

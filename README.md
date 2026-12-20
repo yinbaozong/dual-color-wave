@@ -4,7 +4,15 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-把 **一张灰度图 + 一个封闭 3D 模型** 变成两个可直接切片打印的 STL：
+## 在线工作台
+
+[打开 GitHub Pages 工作台](https://yinbaozong.github.io/dual-color-wave/)。浏览器在本机处理文件，模型与图像不会上传。首次使用需要联网加载 Python 浏览器运行时。桌面 Chrome 或 Edge 更适合大模型。
+
+- **拓竹**可选择 Bambu Studio 工程。Windows 本地版可读取已保存的打印机与工艺，网页端请在切片器中选择打印机。打开为项目后核对打印机、层高和耗材映射。
+- **创想三维及其他品牌**可使用通用 3MF 和分色 STL。先选择自己机器的切片预设。若切片器没有保留 3MF 的耗材颜色，将两份 STL 一起导入为同一对象的两个零件，再分别分配耗材。
+- 普通层高默认 **0.12 mm**，首层 **0.20 mm**。通用 3MF 和 STL 需要手动在切片器中匹配这两个值，关闭可变层高。双色打印需要打印机与切片器支持对应的换料方案。整层交替可能产生大量换料。
+
+把 **普通图片 + 一个封闭 3D 模型** 变成一个双色 3MF，另存两个 STL 备用。传统整圈模式下，
 黑白两色按层交替挤出，外轮廓被灰度控制的正弦波浪调制——远看就是模型表面
 浮现出的那张灰阶图像。灵感来自 ACM SIGGRAPH 2025 公开研究成果
 （Surface Palettes）的「波浪形双色表面」思想，本仓库是其工程化实现。
@@ -27,7 +35,7 @@
 
 - **零素材也能跑**：`--demo` 自动生成测试圆柱与测试灰度图，约 1 秒出结果
 - **两种贴图映射**：`cylindrical` 柱面（花瓶 / 雕像 / 圆柱）与 `planar` 平面（画板 / 浮雕）
-- **参数全开放**：波长、振幅、层高、每色层数、壁厚、灰阶 gamma 校正、斜纹 twist、波峰下垂等
+- **参数全开放**：波长、振幅、层高、每色层数、灰阶 gamma 校正、纹路倾角和绒毛扰动
 - **可预测的工艺指标**：自动报告层数、色段数、**换料次数**、面数、体积、watertight 检查
 - **波形预览图**：展开图 + 俯视图 + 振幅剖面，不打印也能看效果
 - **本地网页 UI**：上传文件、调参数、看日志、下载 STL，双击即用
@@ -60,7 +68,7 @@ python dual_color_wave.py --model vase.stl --image portrait.png --output out1
 python dual_color_wave.py --model board.stl --image logo.png --mapping planar --output out2
 
 # 换风格：更细的颗粒 + 斜纹
-python dual_color_wave.py --demo --wavelength 1.2 --twist 0.35
+python dual_color_wave.py --demo --wavelength 1.2 --tilt 25
 
 python dual_color_wave.py --help     # 全部参数
 ```
@@ -73,34 +81,31 @@ python dual_color_wave.py --gui       # 或 python wave_gui.py
 
 Windows 用户直接双击 **`启动UI.bat`** 即可。
 
-![UI 主界面](docs/images/ui-main.png)
-
-上传模型和图案（或点「一键测试」）→ 点「开始生成」→ 右侧下载两个 STL。
-
-![生成结果](docs/images/ui-result.png)
+打开本地页面后可直接拖入 STL、OBJ、3MF 及彩色位图。透明处按白色处理。左键旋转，右键平移，滚轮缩放，十字箭头切换为拖动贴图。导出后可查看真实网格。输出保存在 output_wave 的独立子目录。
 
 ## 导入 Bambu Studio
 
-1. 把 `wave_white.stl` 和 `wave_black.stl` **同时**拖入，弹窗选
-   **「作为单个对象（多个零件）加载」**；
-2. 对象列表里分别给两个零件指定白色、黑色耗材（AMS 槽位）；
-3. 切片层高必须与生成时一致（默认 0.2 mm），**关闭自适应层高**；
-4. 0.4 mm 喷嘴、墙线数 ≥ 2、填充可 0%；切片预览里应看到每层交替换色、外壁呈波浪。
+网页自动读取当前电脑 Bambu Studio 最近保存的机型，并匹配 0.12 mm 工艺。也可手选本地机型和工艺。找不到预设时使用通用模式。默认普通层高 0.12 mm，首层 0.20 mm。切换工艺会加载该工艺的层高。确认喷嘴允许的层高范围后再导出。3MF 写入两个层高和耗材分配，不会更改本机预设文件。导出后在切片器中更改层高需要重新生成模型。
+
+右侧九种纹理均有示意图和悬停说明。复杂轮廓发生自交时会降低该轮廓的凸起，必要时保留原截面。导出网格在点击后按需加载。
+
+1. 选择「打开为项目」，检查 Wave 1、Wave 2 对应亮色和暗色。随项目写入两个 Generic PLA 色值及耗材编号。仅导入几何可能重置耗材映射。
+2. 网页默认首层 0.20 mm、普通层 0.12 mm，奇偶层交替。请与切片参数同步并关闭自适应层高。打印机、工艺、冲刷和擦拭塔由切片器管理。
+3. 纹路倾角控制波峰随高度偏移的方向。0° 对应直纹，绒毛会在每层增加扰动。导出按截面保留内孔和实体，只向外加纹理。薄于层高的特征可能丢失。
+4. CLI 可加 --first-height 0.2 --layer-height 0.12 --tilt 0。网页的微凸预设使用 0.24 mm 高度和 1.8 mm 间距。
 
 ## 参数速查
 
 | 参数 | 默认 | 说明 |
 |---|---|---|
 | `--layer-height` | 0.2 | 切片层高 mm，必须与 Bambu Studio 一致 |
-| `--layers-per-color` | 2 | 每几层换一次色；1 = 每层换（H2D 双喷头适用），2~4 平衡 AMS 换料时间 |
+| `--layers-per-color` | 1 | 每几层换一次色；1 = 每层换（H2D 双喷头适用），2~4 平衡 AMS 换料时间 |
 | `--wavelength` | 1.6 | 波浪周期 mm；1.2 更细腻，2.0 更粗犷 |
 | `--max-amplitude` | 0.42 | 最大外凸振幅 mm；略大于半个喷嘴直径（0.35~0.50） |
 | `--min-amplitude` | 0.05 | 基底偏移 mm，保证弱色一侧仍有连续细线 |
-| `--wall-thickness` | 0.85 | 实体壁厚 mm；≥ 2 条壁线宽，凹多模型请调小 |
 | `--mapping` | cylindrical | `cylindrical` 柱面 / `planar` 平面 |
 | `--gamma` | 1.0 | 灰阶校正；0.6~0.9 提亮图案细节，1.1~1.6 加深 |
-| `--twist` | 0 | 每色段相位递进（弧度）；0 = 竖直编织，0.2~0.5 = 斜纹 |
-| `--droop` | 0 | 波峰沿 Z 下垂 mm，制造交叉搭接的编织感 |
+| `--tilt` | 0 | 纹路倾角（度） |
 | `--angle-offset` | 0 | 柱面贴图起始角（度），旋转图案在圆柱上的方位 |
 | `--flip-u` / `--flip-v` | off | 贴图水平 / 垂直镜像 |
 
@@ -120,13 +125,9 @@ Windows 用户直接双击 **`启动UI.bat`** 即可。
 - **支持哪些模型？** STL / OBJ / 3MF。模型需接近封闭实体；非流形会自动尝试补洞修复，
   修复失败会明确提示。
 - **打印出来的图案是镜像的？** 用 `--flip-u` / `--flip-v` 或 `--angle-offset` 调整。
-- **为什么不直接生成一个 3MF？** 目前保持零商业依赖；欢迎 PR 加上
-  `trimesh` 的 3MF 导出或 bambu-studio 3MF 结构。
 
 ## 已知限制
 
-- 复杂内腔模型只按外轮廓生成环（interiors 未参与混色）；
-- 强凹轮廓 + 大壁厚时内轮廓可能自相交（会输出警告，请减小壁厚）；
 - `planar` 模式下背面与正面共用同一 u 坐标，图案呈镜像。
 
 ## 开发

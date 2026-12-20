@@ -1,0 +1,82 @@
+"""Read installed Bambu machine and process presets without modifying the slicer."""
+import json
+import os
+from functools import lru_cache
+from pathlib import Path
+
+
+def read(path):
+    try:
+        return json.JSONDecoder().raw_decode(path.read_text(encoding='utf-8-sig').lstrip())[0]
+    except (OSError, ValueError):
+        return {}
+
+
+@lru_cache(maxsize=1)
+def profiles():
+    root = Path(os.environ.get("APPDATA", "")) / "BambuStudio"
+    system = root / "system" / "BBL"
+    if not system.exists():
+        system = Path(os.environ.get("PROGRAMFILES", "")) / "Bambu Studio/resources/profiles/BBL"
+    def load(kind):
+        data = {}
+        for path in [*(system/kind).glob("*.json"), *(root/"user").glob("*/"+kind+"/*.json")]:
+            row = read(path)
+            if row.get("name"):
+                data[row["name"]] = row
+        def resolve(name, visited):
+            if name in visited or name not in data:
+                return {}
+            row = data[name]
+            return {**resolve(row.get("inherits"), visited | {name}), **row}
+        return {k:resolve(k,set()) for k in data if data[k].get("instantiation")!="false"}
+    machines, processes = load("machine"), load("process")
+    available = {}
+    for name, m in machines.items():
+        if not m.get("printer_model") or not m.get("nozzle_diameter"):
+            continue
+        choices = {}
+        for key, proc in processes.items():
+            if name not in proc.get("compatible_printers", []) or not proc.get("layer_height"):
+                continue
+            choices[key] = [float(proc["layer_height"]),float(proc.get("initial_layer_print_height",.2))]
+        if choices:
+            nozzle = float(m["nozzle_diameter"][0])
+            def limit(key, default):
+                v = m.get(key) or default
+                return float(v[0] if isinstance(v,list) else v)
+            available[name] = dict(nozzle=nozzle, processes=choices,
+                                   min=limit("min_layer_height",nozzle*.2),
+                                   max=limit("max_layer_height",nozzle*.75))
+    return available, machines, processes
+
+
+def catalog():
+    selected = read(Path(os.environ.get("APPDATA",""))/"BambuStudio/BambuStudio.conf").get("presets",{})
+    return dict(options=profiles()[0], recent=selected.get("machine",""), process=selected.get("process",""))
+
+
+def settings(params):
+    machine, process = params.get("machine"), params.get("process")
+    result = {"name":"project_settings","from":"project","version":"02.00.02.01",
+              "filament_map":["1","1"],"different_settings_to_system":["layer_height;initial_layer_print_height","","",""]}
+    if machine:
+        choices, machines, processes = profiles()
+        if machine not in choices or process not in choices[machine]["processes"]:
+            raise ValueError("打印机和工艺不匹配，请重新选择")
+        m = machines[machine]
+        proc = processes[process]
+        result.update(printer_settings_id=machine, print_settings_id=process)
+        for key in ("printer_model","printer_variant","nozzle_diameter","printable_area",
+                    "printable_height","bed_exclude_area","min_layer_height","max_layer_height"):
+            if key in m:
+                result[key] = m[key]
+        result["print_compatible_printers"] = proc.get("compatible_printers", [machine])
+        # Keep machine and process references local. Do not embed scripts or
+        # copy inherited options that may have changed between Studio versions.
+        suffix = m.get("default_filament_profile",[""])[0].partition(" @")[2]
+        if suffix:
+            result["filament"] = "Generic PLA @" + suffix
+    result.update(layer_height=str(params["layer_height"]),
+                  initial_layer_print_height=str(params.get("first_height") or params["layer_height"]))
+    return result

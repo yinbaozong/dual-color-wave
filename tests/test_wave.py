@@ -128,6 +128,60 @@ class TestGenerate(unittest.TestCase):
         stats = self._run(mapping="planar", planar_axis="x")
         self.assertTrue(stats["outputs"]["wave_white"]["watertight"])
 
+    def test_single_color_layers(self):
+        from zipfile import ZipFile
+        import xml.etree.ElementTree as ET
+        stats = self._run(first_height=.2, layer_height=.12, demo_height=2., fuzz=1., tilt=30)
+        self.assertEqual(stats["layers"], 16)
+        for slot, name in enumerate(("wave_white", "wave_black")):
+            mesh = trimesh.load(stats["outputs"][name]["path"])
+            self.assertTrue(mesh.is_volume)
+            z = mesh.triangles[:, :, 2]
+            lo, hi = z.min(axis=1), z.max(axis=1)
+            side = hi > lo
+            layer = np.where(lo[side]<.01, 0, np.rint((lo[side]-.2)/.12)+1)
+            np.testing.assert_allclose(hi[side], .2+layer*.12, atol=1e-6)
+            self.assertEqual(set(layer), set(range(slot, 16, 2)))
+        with ZipFile(stats["project"]) as archive:
+            config = ET.fromstring(archive.read("Metadata/model_settings.config"))
+            self.assertEqual([m.get("value") for m in config.findall(
+                "./object/part/metadata[@key='extruder']")], ["1", "2"])
+
+    def test_hollow_vase_and_color_metadata(self):
+        import json
+        from studio import vase
+        from zipfile import ZipFile
+        model = os.path.join(self.tmp.name, "vase.stl")
+        vase().apply_scale(.2).export(model)
+        stats = self._run(model=model, layer_height=.4, color1="#ffaa00")
+        self.assertEqual(stats["contours"], stats["layers"])
+        self.assertEqual(stats["skipped"], 0)
+        with ZipFile(stats["project"]) as archive:
+            config = json.loads(archive.read("Metadata/project_settings.config"))
+            self.assertEqual(config["filament_colour"], ["#ffaa00", "#163F49"])
+            self.assertNotIn("enable_prime_tower", config)
+            self.assertNotIn("printer_model", config)
+            self.assertEqual(float(config["layer_height"]), .4)
+            self.assertEqual(float(config["initial_layer_print_height"]), .4)
+        mesh = trimesh.load(stats["outputs"]["wave_white"]["path"])
+        self.assertEqual(len(mesh.section(plane_normal=[0,0,1], plane_origin=[0,0,5.]).discrete), 2)
+
+    def test_pattern_geometry_and_layer_settings(self):
+        from zipfile import ZipFile
+        import json
+        volumes = []
+        for kind in ("braid","diamond","scale","pearl","chevron","ripple"):
+            stats = self._run(texture=kind, first_height=.2, layer_height=.12,
+                              demo_height=1.4, preview=False)
+            self.assertEqual(stats["skipped"], 0)
+            self.assertTrue(all(m["watertight"] for m in stats["outputs"].values()))
+            volumes.append(round(stats["outputs"]["wave_white"]["volume_mm3"], 5))
+        self.assertEqual(len(set(volumes)), 6)
+        with ZipFile(stats["project"]) as archive:
+            config = json.loads(archive.read("Metadata/project_settings.config"))
+            self.assertEqual(config["layer_height"], "0.12")
+            self.assertEqual(config["initial_layer_print_height"], "0.2")
+
     def test_bad_gamma_raises(self):
         with self.assertRaises(ValueError):
             self._run(gamma=0.0)

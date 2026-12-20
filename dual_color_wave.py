@@ -12,8 +12,8 @@ STL（wave_white.stl / wave_black.stl）。侧面按层交替挤出两种颜色�
   1. 按「色段」(layers_per_color 层) 取一个水平截面轮廓
   2. 等弧长重采样 + 起点按极角对齐（保证波峰沿同一条母线排列）
   3. 柱面 / 平面 UV 映射，采样灰度 I
-  4. 正弦法向调制 + 可选相位递进 (twist) / 波峰下垂 (droop)
-  5. 厚壁扫掠生成 watertight 环形棱柱，按颜色合并导出 binary STL
+  4. 正弦法向调制 + 纹路倾角和绒毛扰动
+  5. 保留截面内孔，逐层拉伸并合并导出双色 3MF
 
 用法：
   python dual_color_wave.py --demo                 # 10 秒验证：自动生成测试圆柱 + 测试灰度图
@@ -24,6 +24,8 @@ STL（wave_white.stl / wave_black.stl）。侧面按层交替挤出两种颜色�
 
 from __future__ import annotations
 
+from studio.sections import Sections, texture_wave
+from studio import grayscale, write_project
 import argparse
 import json
 import math
@@ -38,7 +40,7 @@ from shapely.geometry import Polygon, LineString
 from shapely.ops import polygonize, unary_union
 from PIL import Image, ImageDraw, ImageFont
 
-__version__ = "1.1.0"
+__version__ = "2.0.0"
 
 DEFAULT_PARAMS = {
     "model": None,                 # STL/OBJ/3MF；None = 自动生成测试圆柱
@@ -47,11 +49,11 @@ DEFAULT_PARAMS = {
     "demo_radius": 20.0,
     "demo_height": 20.0,
     "layer_height": 0.2,
-    "layers_per_color": 2,
+    "layers_per_color": 1,
+    "first_height": None, "contrast": 1.0, "tilt": 0., "texture": "micro", "machine": "", "process": "", "fuzz": 0.,
     "wavelength": 1.6,
     "max_amplitude": 0.42,
     "min_amplitude": 0.05,
-    "wall_thickness": 0.85,
     "sample_step": 0.2,
     "mapping": "cylindrical",      # cylindrical | planar
     "planar_axis": "x",            # planar 模式下 u 由 x 还是 y 决定
@@ -59,10 +61,9 @@ DEFAULT_PARAMS = {
     "gamma": 1.0,                  # 灰阶校正：I -> I**gamma；<1 提亮，>1 压暗
     "flip_u": False,
     "flip_v": False,
-    "twist": 0.0,                  # 每个色段相位递进量（弧度），0=竖直编织，0.3 左右=斜纹
-    "droop": 0.0,                  # 波峰沿 Z 下垂量 (mm)，0=关闭
-    "overlap": 0.02,               # 相邻色段的 Z 向搭接量 (mm)
     "preview": True,
+    "scale_u": 1., "scale_v": 1., "offset_v": 0., "rotation": 0.,
+    "invert": False, "color1": "#FFF1D4", "color2": "#163F49",
 }
 
 
@@ -78,7 +79,7 @@ def _say(log: Callable[[str], None] | None, msg: str) -> None:
 
 def load_grayscale_image(path: str) -> np.ndarray:
     """加载图片并归一化到 [0,1]，0=黑 1=白。翻转 Y 使 v=0 对应模型底部。"""
-    img = Image.open(path).convert("L")
+    img = grayscale(path)
     arr = np.asarray(img, dtype=np.float32) / 255.0
     return np.flipud(arr)
 
@@ -151,7 +152,7 @@ def resample_contour(coords: np.ndarray, step: float = 0.2,
     if total < 1e-6:
         return None
 
-    s = np.arange(0.0, total, max(step, 1e-4), dtype=np.float64)
+    s = np.linspace(0., total, math.ceil(total / max(step, 1e-4)), endpoint=False)
     if len(s) < 16:
         s = np.linspace(0.0, total, 16, endpoint=False)
     idx = np.searchsorted(cum, s, side="right") - 1
@@ -177,13 +178,16 @@ def polygons_from_path2d(planar) -> list:
             pts = np.asarray(entity.discrete(planar.vertices), dtype=np.float64)
         except Exception:
             continue
-        if len(pts) >= 2 and np.linalg.norm(pts[0] - pts[-1]) > 1e-9:
+        if len(pts) >= 2 and np.linalg.norm(np.diff(pts, axis=0), axis=1).sum() > 1e-9:
             lines.append(LineString(pts))
     if not lines:
         return []
     try:
         merged = unary_union(lines)
-        return [p for p in polygonize(merged) if p.area > 1e-6]
+        cells = [p for p in polygonize(merged) if p.area > 1e-6]
+        rings = [Polygon(p.exterior) for p in cells]
+        return [p for p in cells if sum(r.contains(p.representative_point())
+                                        for r in rings) % 2]
     except Exception:
         return []
 
@@ -191,7 +195,7 @@ def polygons_from_path2d(planar) -> list:
 def sample_texture(tex: np.ndarray, pts3d: np.ndarray, bounds: np.ndarray,
                    mapping: str, angle_offset_deg: float = 0.0,
                    planar_axis: str = "x", flip_u: bool = False,
-                   flip_v: bool = False) -> np.ndarray:
+                   flip_v: bool = False, scale_u=1., scale_v=1., offset_v=0., rotation=0.) -> np.ndarray:
     """把 3D 顶点映射到灰度图，返回每点的灰度 I in [0,1]。"""
     h, w = tex.shape
     xyz = np.asarray(pts3d, dtype=np.float64)
@@ -210,6 +214,17 @@ def sample_texture(tex: np.ndarray, pts3d: np.ndarray, bounds: np.ndarray,
         ang = np.arctan2(y - cy, x - cx) + math.radians(angle_offset_deg)
         u = (ang % (2.0 * math.pi)) / (2.0 * math.pi)
 
+    if mapping == "planar":
+        u += angle_offset_deg / 360
+    a = math.radians(rotation)
+    x, y = u - .5, v - .5 - offset_v
+    u = .5 + (x*np.cos(a) - y*np.sin(a))/scale_u
+    v = .5 + (x*np.sin(a) + y*np.cos(a))/scale_v
+    outside = (v < 0) | (v > 1)
+    if mapping == "planar":
+        outside |= (u < 0) | (u > 1)
+    else:
+        u %= 1
     if flip_u:
         u = 1.0 - u
     if flip_v:
@@ -217,51 +232,26 @@ def sample_texture(tex: np.ndarray, pts3d: np.ndarray, bounds: np.ndarray,
 
     px = np.clip((u * w).astype(np.int64), 0, w - 1)
     py = np.clip((v * h).astype(np.int64), 0, h - 1)
-    return tex[py, px].astype(np.float64)
+    return np.where(outside, 1., tex[py, px]).astype(np.float64)
 
 
 # ---------------------------------------------------------------- 网格构建
 
-def build_segment_mesh(outer_xy: np.ndarray, inner_xy: np.ndarray,
-                       z_bot: float, z_top: float,
-                       z_shift: np.ndarray | None = None) -> trimesh.Trimesh:
-    """
-    把一个色段构建成 watertight 的厚壁环形棱柱。
-    4 圈顶点：底外 / 底内 / 顶外 / 顶内；4 组面：外壁 / 内壁 / 顶盖 / 底盖。
-    与「每层单独封顶」相比，段内没有内部面，切片软件不会生成多余的实心顶底层。
-    """
-    n = len(outer_xy)
-    if z_shift is None:
-        z_shift = np.zeros(n, dtype=np.float64)
+def layer_mesh(outer, holes, bottom, top):
+    """Extrude the entire cross-section. All boundaries share the same Z planes."""
+    shape = Polygon(outer, holes)
+    if not shape.is_valid:
+        shape = shape.buffer(0)
+    if shape.is_empty:
+        raise ValueError("截面为空，请检查原模型")
+    cells = getattr(shape, "geoms", [shape])
+    parts = []
+    for cell in cells:
+        part = trimesh.creation.extrude_polygon(cell, top-bottom, engine="earcut")
+        part.apply_translation([0, 0, bottom])
+        parts.append(part)
+    return trimesh.util.concatenate(parts) if len(parts)>1 else parts[0]
 
-    v_bo = np.column_stack([outer_xy, np.full(n, z_bot) + z_shift])
-    v_bi = np.column_stack([inner_xy, np.full(n, z_bot)])
-    v_to = np.column_stack([outer_xy, np.full(n, z_top) + z_shift])
-    v_ti = np.column_stack([inner_xy, np.full(n, z_top)])
-    vertices = np.vstack([v_bo, v_bi, v_to, v_ti])
-
-    i = np.arange(n)
-    j = np.roll(i, -1)
-    bo, bo_j = i, j
-    bi, bi_j = n + i, n + j
-    to, to_j = 2 * n + i, 2 * n + j
-    ti, ti_j = 3 * n + i, 3 * n + j
-
-    faces = np.vstack([
-        np.column_stack([bo, bo_j, to_j]),      # 外壁
-        np.column_stack([bo, to_j, to]),
-        np.column_stack([bi, ti_j, bi_j]),      # 内壁
-        np.column_stack([bi, ti, ti_j]),
-        np.column_stack([to, to_j, ti_j]),      # 顶盖
-        np.column_stack([to, ti_j, ti]),
-        np.column_stack([bo, bi_j, bo_j]),      # 底盖
-        np.column_stack([bo, bi, bi_j]),
-    ]).astype(np.int64)
-
-    return trimesh.Trimesh(vertices=vertices, faces=faces, process=False)
-
-
-# ---------------------------------------------------------------- 主流程
 
 def generate(params: dict | None = None, log: Callable[[str], None] | None = None) -> dict:
     """执行完整管线，返回统计信息 dict。"""
@@ -320,27 +310,28 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
 
     # ---- 3. 分色段切片 + 波浪调制 -------------------------------------------
     lh = float(p["layer_height"])
+    if lh <= 0 or height/lh > 10000 or p["sample_step"] <= 0:
+        raise ValueError("层高或采样间距不合理，请检查模型尺寸")
     per_color = max(1, int(p["layers_per_color"]))
-    n_layers = max(1, int(math.floor(height / lh + 1e-6)))
+    first = float(p["first_height"] or lh)
+    if first <= 0:
+        raise ValueError("首层高度必须大于 0")
+    n_layers = 1 + max(0, math.ceil((height-first)/lh - 1e-6))
     n_blocks = int(math.ceil(n_layers / per_color))
     say(f"[3/5] 切片：{n_layers} 层 / {n_blocks} 个色段 "
         f"(每 {per_color} 层换一次色，预计换料 {n_blocks - 1} 次)")
-    if n_blocks - 1 > 60:
-        say("      提示：换料次数偏多，AMS 单次换料约 1~2 分钟，建议加大 "
-            "layers_per_color 或降低模型高度。")
 
     lam = max(float(p["wavelength"]), 1e-3)
     a_max = float(p["max_amplitude"])
     a_min = float(p["min_amplitude"])
-    wall = float(p["wall_thickness"])
     step = float(p["sample_step"])
-    twist = float(p["twist"])
-    droop = float(p["droop"])
-    overlap = max(0.0, float(p["overlap"]))
+    tilt = math.tan(math.radians(p["tilt"]))
+    cycles = max(1, round(math.pi * np.mean(mesh.extents[:2]) / lam))
 
     white_parts, black_parts, records = [], [], []
     skipped = 0
-    warned_polygon = False
+    sections = Sections(mesh)
+    reduced = 0
     invalid_inner = 0
     gamma = p.get("gamma", 1.0)
     gamma = 1.0 if gamma is None else float(gamma)
@@ -348,43 +339,27 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
         raise ValueError("gamma 必须大于 0（推荐 0.6~1.6）")
 
     for b in range(n_blocks):
-        z0 = b * per_color * lh
-        z1 = min(z0 + per_color * lh, height)
+        z0 = first + (b * per_color - 1) * lh if b else 0.
+        z1 = min(first + ((b+1)*per_color-1)*lh, height)
         if z1 <= z0:
             break
         zc = (z0 + z1) / 2.0
 
-        section = mesh.section(plane_origin=[0, 0, zc], plane_normal=[0, 0, 1])
-        if section is None:
+        if b % 20 == 0:
+            say(f"截面 {b+1} / {n_blocks}")
+        polys = sections.cut(zc)
+        if not polys:
             skipped += 1
             continue
-        # trimesh 5.x 用 to_2D，老版本用 to_planar
-        to_2d = getattr(section, "to_2D", None) or getattr(section, "to_planar")
-        planar, to_3d = to_2d()
-        try:
-            polys = list(planar.polygons_full)
-        except Exception as exc:
-            if not warned_polygon:
-                say(f"      polygons_full 不可用 ({exc})，已自动改用 shapely 闭合轮廓")
-                warned_polygon = True
-            polys = polygons_from_path2d(planar)
-
         is_white = (b % 2 == 0)
-        weight_of = (lambda I: I) if is_white else (lambda I: 1.0 - I)
-        phase = (0.0 if is_white else math.pi) + twist * b
-        zb = z0 - (overlap if b > 0 else 0.0)
-        zt = z1 + (overlap if b < n_blocks - 1 else 0.0)
-
+        phase = (0. if is_white else math.pi) - math.tau * zc * tilt / lam
         for poly in polys:
             if poly.is_empty or poly.area < 1e-6:
                 continue
             c2d = np.asarray(poly.exterior.coords, dtype=np.float64)
             if len(c2d) < 4:
                 continue
-            hom = np.column_stack([c2d, np.zeros(len(c2d)), np.ones(len(c2d))])
-            world = (to_3d @ hom.T).T[:, :3]
-
-            res = resample_contour(world[:, :2], step=step)
+            res = resample_contour(c2d, step=step)
             if res is None:
                 continue
             pts_xy, normals, arc_s, perimeter = res
@@ -394,21 +369,37 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
             I = sample_texture(
                 tex, pts3d, bounds, str(p["mapping"]),
                 float(p["angle_offset"]), str(p["planar_axis"]),
-                bool(p["flip_u"]), bool(p["flip_v"]),
+                bool(p["flip_u"]), bool(p["flip_v"]), p["scale_u"], p["scale_v"],
+                p["offset_v"], p["rotation"],
             )
-            weight = np.clip(weight_of(I), 0.0, 1.0)
-            if gamma != 1.0:                       # 灰阶校正：暗部/亮部细节增强
-                weight = weight ** gamma if is_white else 1.0 - (1.0 - weight) ** gamma
-            wave = 0.5 * (1.0 + np.sin(2.0 * math.pi * arc_s / lam + phase))
-            disp = a_min + (a_max - a_min) * weight * wave
-
-            outer = pts_xy + normals * disp[:, None]
-            inner = pts_xy - normals * wall
-            if not Polygon(inner).is_valid:
-                invalid_inner += 1
-            z_shift = -droop * weight * wave
-
-            seg = build_segment_mesh(outer, inner, zb, zt, z_shift)
+            if p["invert"]:
+                I = 1 - I
+            tone = np.clip((I ** gamma - .5)*p["contrast"] + .5, 0., 1.)
+            weight = tone if is_white else 1. - tone
+            # One fixed number of ridges around a circular body, independent of radius.
+            angle = np.arctan2(pts_xy[:, 1], pts_xy[:, 0])
+            pattern = angle*cycles
+            wave = texture_wave(p["texture"], pattern+phase, angle, zc, lam, b, p["fuzz"])
+            disp = a_min + (a_max-a_min)*weight*(.22+.78*wave)
+            holes = [np.asarray(ring.coords) for ring in poly.interiors]
+            # Damp protrusions at concave corners before triangulation.
+            outer = pts_xy + normals*disp[:, None]
+            shape = Polygon(outer, holes)
+            if not shape.is_valid:
+                reduced += 1
+                for factor in (.65, .35, .12):
+                    outer = pts_xy + normals*(disp*factor)[:, None]
+                    shape = Polygon(outer, holes)
+                    if shape.is_valid:
+                        disp *= factor
+                        break
+                else:
+                    shape = poly
+                    disp *= 0
+            shape = shape.simplify(.023, preserve_topology=True)
+            outer = np.asarray(shape.exterior.coords)
+            holes = [np.asarray(ring.coords) for ring in shape.interiors]
+            seg = layer_mesh(outer, holes, z0, z1)
             (white_parts if is_white else black_parts).append(seg)
             records.append({
                 "block": b, "white": is_white, "z0": z0, "z1": z1,
@@ -422,16 +413,17 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
     if skipped:
         say(f"      跳过 {skipped} 个空截面")
     if invalid_inner:
-        say(f"      警告：{invalid_inner} 个色段的内轮廓发生自相交（常见于凹多、"
-            "壁厚偏大的模型），建议减小 wall_thickness 后重新生成。")
+        say(f"      {invalid_inner} 个截面已修正自交，请检查切片。")
 
     # ---- 4. 合并导出 -------------------------------------------------------
     say("[4/5] 合并网格并导出 binary STL ...")
+    meshes = {}
     result = {}
     for name, parts in (("wave_white", white_parts), ("wave_black", black_parts)):
         if not parts:
             continue
         combined = trimesh.util.concatenate(parts) if len(parts) > 1 else parts[0]
+        meshes[1 if name == "wave_white" else 2] = combined
         path = os.path.join(out_dir, name + ".stl")
         combined.export(path, file_type="stl")
         size_mb = os.path.getsize(path) / 1024.0 / 1024.0
@@ -464,7 +456,11 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
             say(f"[5/5] 预览图生成失败（不影响 STL）: {exc}")
             preview_path = None
 
+    project = os.path.join(out_dir, "Wave.3mf")
+    say("正在打包 3MF ...")
+    write_project(project, meshes, [p["color1"], p["color2"]], p)
     stats = {
+        "reduced": reduced, "project": project, "invalid_inner": invalid_inner, "skipped": skipped,
         "version": __version__,
         "params": {k: (str(v) if isinstance(v, (np.floating, np.integer)) else v)
                    for k, v in p.items()},
@@ -481,9 +477,7 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
     with open(os.path.join(out_dir, "run_info.json"), "w", encoding="utf-8") as fh:
         json.dump(stats, fh, ensure_ascii=False, indent=2)
 
-    say(f"完成！耗时 {stats['elapsed_sec']} s。"
-        "把两个 STL 一起拖入 Bambu Studio，选择「作为单个对象 / 多个零件加载」，"
-        "再按零件分别指定耗材 1 和耗材 2。")
+    say(f"完成！{project}")
     return stats
 
 
@@ -500,7 +494,7 @@ def make_preview(path: str, records: list, bounds: np.ndarray,
     d.text((30, 18), "DUAL COLOR WAVE  /  unwrapped wave + top view", fill=(35, 38, 45))
     d.text((30, 34), f"lambda={p['wavelength']}mm  Amax={p['max_amplitude']}mm  "
                      f"h={p['layer_height']}mm  layers/color={p['layers_per_color']}  "
-                     f"mapping={p['mapping']}  twist={p['twist']}", fill=(105, 110, 120))
+                     f"mapping={p['mapping']}  tilt={p['tilt']}", fill=(105, 110, 120))
 
     # 面板框
     px0, py0, pw, ph = 30, 62, 700, 600
@@ -599,7 +593,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  python dual_color_wave.py --demo\n"
             "  python dual_color_wave.py --model vase.stl --image portrait.png\n"
             "  python dual_color_wave.py --model board.stl --image logo.png --mapping planar\n"
-            "  python dual_color_wave.py --demo --wavelength 1.2 --max-amplitude 0.5 --twist 0.3\n"
+            "  python dual_color_wave.py --demo --wavelength 1.2 --max-amplitude 0.5 --tilt 25\n"
             "  python dual_color_wave.py --gui\n"
         ),
     )
@@ -608,15 +602,14 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--output", default="output_wave", help="输出目录 (默认 output_wave)")
     ap.add_argument("--demo-radius", type=float, default=20.0, help="测试圆柱半径 mm (默认 20)")
     ap.add_argument("--demo-height", type=float, default=20.0, help="测试圆柱高度 mm (默认 20)")
+    ap.add_argument("--first-height", type=float, help="首层高度 mm")
     ap.add_argument("--layer-height", type=float, default=0.2, help="层高 mm (默认 0.2)")
-    ap.add_argument("--layers-per-color", type=int, default=2,
-                    help="每几层换一次色 (默认 2；H2D 双喷嘴可用 1)")
+    ap.add_argument("--layers-per-color", type=int, default=1,
+                    help="每色层数 (默认 1)")
     ap.add_argument("--wavelength", type=float, default=1.6, help="波浪周期 mm (推荐 1.2~2.0)")
     ap.add_argument("--max-amplitude", type=float, default=0.42,
                     help="最大外凸振幅 mm (推荐 0.35~0.50，略大于半个喷嘴直径)")
     ap.add_argument("--min-amplitude", type=float, default=0.05, help="基底偏移 mm (默认 0.05)")
-    ap.add_argument("--wall-thickness", type=float, default=0.85,
-                    help="实体壁厚 mm (默认 0.85，需 >= 2 倍线宽)")
     ap.add_argument("--sample-step", type=float, default=0.2, help="轮廓采样步长 mm (默认 0.2)")
     ap.add_argument("--mapping", choices=["cylindrical", "planar"], default="cylindrical",
                     help="贴图映射：柱面(花瓶/雕像) 或 平面(画板/浮雕)，默认 cylindrical")
@@ -627,10 +620,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="灰阶校正指数 (默认 1.0；0.6~0.9 提亮图案，1.1~1.6 加深)")
     ap.add_argument("--flip-u", action="store_true", help="水平镜像贴图")
     ap.add_argument("--flip-v", action="store_true", help="垂直镜像贴图")
-    ap.add_argument("--twist", type=float, default=0.0,
-                    help="每色段相位递进 (弧度)，0=竖直编织，0.2~0.5=斜纹")
-    ap.add_argument("--droop", type=float, default=0.0, help="波峰沿 Z 下垂量 mm (默认 0)")
-    ap.add_argument("--overlap", type=float, default=0.02, help="相邻色段 Z 搭接 mm (默认 0.02)")
+    ap.add_argument("--tilt", type=float, default=0., help="纹路倾角（度）")
+    ap.add_argument("--fuzz", type=float, default=0., help="绒毛扰动 0 到 1")
     ap.add_argument("--no-preview", action="store_true", help="不生成波形预览图")
     ap.add_argument("--demo", action="store_true", help="等价于省略 --model/--image，直接跑测试用例")
     ap.add_argument("--gui", action="store_true", help="启动本地网页界面（浏览器表单，无需 tkinter）")
@@ -654,12 +645,11 @@ def main(argv=None) -> int:
         "output": args.output,
         "demo_radius": args.demo_radius,
         "demo_height": args.demo_height,
-        "layer_height": args.layer_height,
+        "layer_height": args.layer_height, "first_height": args.first_height,
         "layers_per_color": args.layers_per_color,
         "wavelength": args.wavelength,
         "max_amplitude": args.max_amplitude,
         "min_amplitude": args.min_amplitude,
-        "wall_thickness": args.wall_thickness,
         "sample_step": args.sample_step,
         "mapping": args.mapping,
         "planar_axis": args.planar_axis,
@@ -667,9 +657,7 @@ def main(argv=None) -> int:
         "gamma": args.gamma,
         "flip_u": args.flip_u,
         "flip_v": args.flip_v,
-        "twist": args.twist,
-        "droop": args.droop,
-        "overlap": args.overlap,
+        "tilt": args.tilt, "fuzz": args.fuzz,
         "preview": not args.no_preview,
     }
     try:

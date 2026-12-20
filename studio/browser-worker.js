@@ -1,0 +1,94 @@
+/* Python runs in a worker so slicing leaves the viewport responsive. */
+importScripts('https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js');
+
+const runtime = (async () => {
+  const python = await loadPyodide();
+  const {default: earcut} = await import('./earcut.js');
+  python.registerJsModule('browser_earcut', {
+    triangulate: (coordinates, holes) => Uint32Array.from(earcut(coordinates.toJs(), holes.toJs(), 2)),
+  });
+  await python.loadPackage(['numpy','scipy','pillow','shapely','networkx','./trimesh-4.11.2-py3-none-any.whl']);
+  python.FS.mkdir('studio');
+  for (const file of ['dual_color_wave.py','studio/__init__.py','studio/sections.py','studio/profiles.py']) {
+    const response = await fetch('./' + file);
+    if (!response.ok) throw new Error('无法加载 ' + file);
+    python.FS.writeFile(file, new Uint8Array(await response.arrayBuffer()));
+  }
+  python.globals.set('progress', message => postMessage({progress:message}));
+  await python.runPythonAsync(`
+import sys, types, importlib.machinery, io, json, contextlib, shutil
+import numpy as np
+from browser_earcut import triangulate
+shim = types.ModuleType("mapbox_earcut")
+def earcut(vertices, ends):
+    return np.asarray(triangulate(vertices.ravel().tolist(), ends[:-1].tolist()).to_py(), dtype=np.uint32)
+shim.__spec__ = importlib.machinery.ModuleSpec(shim.__name__, loader=None)
+shim.triangulate_float64 = earcut
+sys.modules[shim.__name__] = shim
+import trimesh
+from studio import grayscale, vase
+from dual_color_wave import generate
+
+def run_export(fields_json):
+    fields = json.loads(fields_json)
+    names = ("first_height","layer_height","angle_offset","offset_v","scale_u","scale_v",
+             "rotation","gamma","contrast","max_amplitude","wavelength","tilt","fuzz","min_amplitude")
+    params = {key:float(fields[key]) for key in names if key in fields}
+    params.update({key:fields[key] for key in ("mapping","planar_axis","color1","color2","texture","format")})
+    params.update({key:key in fields for key in ("flip_u","flip_v","invert")})
+    params.update(model="input.stl", image="input.png", output="result", preview=False)
+    with contextlib.redirect_stdout(io.StringIO()):
+        return json.dumps(generate(params, log=progress))
+`);
+  return python;
+})();
+
+let files = {};
+self.onmessage = async ({data}) => {
+  const {id, action, payload} = data;
+  try {
+    const py = await runtime;
+    const fs = py.FS;
+    let bytes, result;
+    if (action === 'vase') {
+      py.runPython('vase().export("demo.stl")');
+      bytes = fs.readFile("demo.stl");
+      fs.unlink("demo.stl");
+    } else if (action === 'image') {
+      fs.writeFile('work-image', new Uint8Array(payload.bytes));
+      py.runPython('grayscale("work-image").save("gray.png")');
+      bytes = fs.readFile('gray.png');
+      fs.unlink('work-image');
+      fs.unlink('gray.png');
+    } else if (action === 'model') {
+      fs.writeFile('work-model', new Uint8Array(payload.bytes));
+      py.globals.set('model_format', payload.format);
+      py.runPython('trimesh.load("work-model", file_type=model_format, force="mesh").export("model.stl")');
+      bytes = fs.readFile('model.stl');
+      fs.unlink('work-model');
+      fs.unlink('model.stl');
+    } else if (action === 'run') {
+      fs.writeFile('input.stl', new Uint8Array(payload.model));
+      fs.writeFile('input.png', new Uint8Array(payload.image));
+      py.globals.set('fields_json', JSON.stringify(payload.fields));
+      try {
+        result = JSON.parse(py.runPython('run_export(fields_json)'));
+        files = Object.fromEntries(['Wave.3mf','wave_white.stl','wave_black.stl']
+          .filter(name => fs.analyzePath('result/'+name).exists)
+          .map(name => [name, fs.readFile('result/'+name)]));
+      } finally {
+        py.runPython('shutil.rmtree("result", ignore_errors=True)');
+        fs.unlink('input.stl');
+        fs.unlink('input.png');
+      }
+    } else if (action === 'file') {
+      bytes = files[payload.name]?.slice();
+      if (!bytes) throw new Error('请先生成模型');
+    } else {
+      throw new Error('未知操作');
+    }
+    postMessage({id, bytes, result}, bytes ? [bytes.buffer] : []);
+  } catch (error) {
+    postMessage({id, error: error.message});
+  }
+};

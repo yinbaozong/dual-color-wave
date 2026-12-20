@@ -22,3 +22,6 @@ ui_result.png
 # OS
 Thumbs.db
 .DS_Store
+
+# GitHub Pages build
+_site/

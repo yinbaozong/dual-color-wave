@@ -1,0 +1,61 @@
+"""Z-indexed cross sections. Each triangle is visited only while it crosses a plane."""
+import numpy as np
+import shapely
+
+
+class Sections:
+    def __init__(self, mesh):
+        self.vertices = mesh.vertices.view(np.ndarray)
+        self.faces = mesh.faces.view(np.ndarray)
+        z = self.vertices[:, 2][self.faces]
+        self.end = z.max(axis=1)
+        start = z.min(axis=1)
+        self.order = start.argsort()
+        self.start = start[self.order]
+        self.cursor = 0
+        self.active = np.empty(0, dtype=int)
+
+    def cut(self, height):
+        stop = self.start.searchsorted(height, side="right")
+        current = np.concatenate((self.active, self.order[self.cursor:stop]))
+        self.cursor = stop
+        self.active = current[self.end[current] > height]
+        if not len(self.active):
+            return []
+        xyz = self.vertices[self.faces[self.active]]
+        # Sort each triangle vertically. Interpolate edges in a canonical direction
+        # so neighboring triangles produce identical shared endpoints.
+        order = np.argsort(xyz[:, :, 2], axis=1)
+        i = np.arange(len(xyz))
+        a, b, c = (xyz[i, order[:, j]] for j in range(3))
+
+        def point(low, high):
+            t = (height-low[:, 2]) / (high[:, 2]-low[:, 2])
+            return low[:, :2] + (high[:, :2]-low[:, :2])*t[:, None]
+
+        above = b[:, 2:3] > height
+        segments = np.stack((point(a, c), point(np.where(above, a, b),
+                                                np.where(above, b, c))), axis=1)
+        lines = shapely.multilinestrings(segments.round(7))
+        shape = shapely.build_area(lines)
+        if shape.is_empty:
+            shape = shapely.build_area(shapely.node(shapely.set_precision(lines, .0001)))
+        return list(shapely.get_parts(shape.simplify(.018, preserve_topology=True)))
+
+
+def texture_wave(kind, pattern, angle, z, wavelength, block, fuzz):
+    rise = 2*np.pi*z/wavelength
+    if kind == "braid":
+        pattern += 1.6*np.sin(rise*.6)
+    elif kind == "diamond":
+        return (.5 + .5*np.sin(pattern)*np.cos(rise))**1.6
+    elif kind == "scale":
+        pattern += 2.2*np.abs(np.cos(rise*.5))
+    elif kind == "pearl":
+        return (.5+.5*np.sin(pattern+1.57*np.sin(rise*.5)))**2 * (.55+.45*np.cos(rise))
+    elif kind == "chevron":
+        pattern += 2.4*np.arcsin(np.sin(rise*.5))
+    elif kind == "ripple":
+        pattern += 2*np.sin(rise*.35+3*angle)
+    pattern += fuzz * (1.5*np.sin(7.31*block)+.65*np.sin(13*angle+1.73*block))
+    return (.5+.5*np.sin(pattern))**(1+1.5*fuzz)

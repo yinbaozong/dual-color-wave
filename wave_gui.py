@@ -42,273 +42,14 @@ ALLOWED_FILES = {
 MAX_UPLOAD_MB = 100          # 本地回环上传上限，防止误传超大文件拖死服务
 
 
-PAGE = r"""<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<title>双色波浪混色 · 模型生成器</title>
-<style>
-  :root { --bg:#f6f7f9; --card:#fff; --line:#e4e7ec; --ink:#1f2430; --sub:#6b7280;
-          --acc:#2f6feb; --acc2:#eef3ff; --ok:#16845b; --err:#c0392b; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink);
-         font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif; }
-  .wrap { max-width:1180px; margin:0 auto; padding:28px 22px 60px; }
-  h1 { font-size:22px; margin:0 0 4px; letter-spacing:.2px; }
-  .lead { color:var(--sub); margin:0 0 22px; font-size:13px; }
-  .grid { display:grid; grid-template-columns:minmax(360px,1fr) minmax(360px,1fr); gap:18px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px;
-          padding:18px 20px; box-shadow:0 1px 2px rgba(16,24,40,.03); }
-  h2 { font-size:14px; margin:0 0 14px; padding-bottom:10px; border-bottom:1px solid var(--line); }
-  label { display:block; font-size:12px; color:var(--sub); margin:10px 0 4px; }
-  input[type=text], input[type=number], select {
-      width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px;
-      background:#fff; color:var(--ink); font:inherit; outline:none; }
-  input:focus, select:focus { border-color:var(--acc); box-shadow:0 0 0 3px var(--acc2); }
-  input[type=file] { width:100%; font-size:12px; color:var(--sub); }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
-  .checks { display:flex; gap:18px; flex-wrap:wrap; margin-top:12px; }
-  .checks label { display:flex; align-items:center; gap:6px; margin:0; color:var(--ink); font-size:13px; }
-  .hint { font-size:11px; color:var(--sub); margin-top:5px; }
-  button { background:var(--acc); color:#fff; border:0; border-radius:9px; padding:11px 18px;
-           font:inherit; font-weight:600; cursor:pointer; margin-top:18px; }
-  button:hover { background:#245ccb; }
-  button:disabled { opacity:.55; cursor:not-allowed; }
-  .btn2 { background:#eef1f6; color:var(--ink); font-weight:500; padding:8px 12px; margin:0; }
-  pre { background:#f8f9fb; border:1px solid var(--line); border-radius:9px; padding:12px;
-        height:210px; overflow:auto; font:12px/1.5 Consolas,"Courier New",monospace;
-        white-space:pre-wrap; color:#333a48; }
-  .kpis { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
-  .kpi { background:var(--acc2); border-radius:9px; padding:8px 12px; min-width:96px; }
-  .kpi b { display:block; font-size:17px; }
-  .kpi span { font-size:11px; color:var(--sub); }
-  .status { font-size:12px; margin-top:10px; color:var(--sub); }
-  .ok { color:var(--ok); } .err { color:var(--err); }
-  img { max-width:100%; border:1px solid var(--line); border-radius:9px; display:block; }
-  a { color:var(--acc); }
-  .foot { color:var(--sub); font-size:11px; margin-top:26px; }
-  .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
-  .step { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
-  .step b { display:block; margin-bottom:5px; font-size:13px; }
-  .step span { color:var(--sub); font-size:12px; }
-  .num { display:inline-flex; width:22px; height:22px; border-radius:50%; background:var(--acc);
-         color:#fff; align-items:center; justify-content:center; font-size:12px; margin-right:7px; }
-  .toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:18px; }
-  .toolbar button { margin-top:0; }
-  .toolbar .btn2 { padding:10px 14px; }
-  .demo-note { background:var(--acc2); border-radius:9px; padding:9px 12px; font-size:12px;
-               color:#245ccb; margin-top:14px; }
-  @media (max-width:820px) { .grid { grid-template-columns:1fr; } .steps { grid-template-columns:1fr 1fr; } }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>双色波浪混色 · 模型生成器</h1>
-  <p class="lead">灰度图 → 交替挤出白 / 黑波浪轮廓 → 两个 STL（Bambu Studio 多零件对象）</p>
+import io
+import tempfile
+from pathlib import Path
+import trimesh
+from studio import vase, grayscale
 
-  <div class="steps">
-    <div class="step"><b><span class="num">1</span>准备素材</b>
-      <span>一个封闭 3D 模型（STL/OBJ）+ 一张黑白图案。没有素材就点「一键测试」。</span></div>
-    <div class="step"><b><span class="num">2</span>选映射模式</b>
-      <span>圆柱 / 花瓶 / 雕像用柱面；方形画板 / 浮雕用平面。</span></div>
-    <div class="step"><b><span class="num">3</span>开始生成</b>
-      <span>右侧看日志、波形预览，并下载 wave_white.stl 与 wave_black.stl。</span></div>
-    <div class="step"><b><span class="num">4</span>切片打印</b>
-      <span>两个 STL 一起拖进 Bambu Studio → 单个多零件对象 → 分别指定白 / 黑耗材。</span></div>
-  </div>
-
-  <div class="grid">
-    <div class="card">
-      <h2>输入与输出</h2>
-      <form id="form">
-        <label>3D 模型文件（STL / OBJ / 3MF，留空自动生成测试圆柱）</label>
-        <input type="file" name="model_file" id="model_file">
-        <label>或直接填写模型绝对路径</label>
-        <input type="text" name="model" placeholder="例如 E:\models\vase.stl">
-
-        <label>灰度图（留空自动生成测试图）</label>
-        <input type="file" name="image_file" id="image_file">
-        <label>或直接填写图片绝对路径</label>
-        <input type="text" name="image" placeholder="例如 E:\images\portrait.png">
-
-        <label>输出目录</label>
-        <input type="text" name="output" value="output_wave">
-
-        <div class="row">
-          <div><label>测试圆柱半径 mm</label><input type="number" step="any" name="demo_radius" value="20"></div>
-          <div><label>测试圆柱高度 mm</label><input type="number" step="any" name="demo_height" value="20"></div>
-        </div>
-
-        <h2 style="margin-top:22px">贴图映射</h2>
-        <div class="row">
-          <div><label>映射模式</label>
-            <select name="mapping">
-              <option value="cylindrical">cylindrical 柱面（花瓶 / 雕像）</option>
-              <option value="planar">planar 平面（画板 / 浮雕）</option>
-            </select></div>
-          <div><label>平面模式 u 轴</label>
-            <select name="planar_axis"><option value="x">X</option><option value="y">Y</option></select></div>
-        </div>
-        <div class="row">
-          <div><label>柱面旋转角（度）</label><input type="number" step="any" name="angle_offset" value="0"></div>
-          <div><label>灰阶校正 gamma</label><input type="number" step="any" name="gamma" value="1"></div>
-        </div>
-        <div class="row">
-          <div><label>相位递进 twist（弧度）</label><input type="number" step="any" name="twist" value="0"></div>
-          <div></div>
-        </div>
-        <div class="checks">
-          <label><input type="checkbox" name="flip_u"> 水平镜像</label>
-          <label><input type="checkbox" name="flip_v"> 垂直镜像</label>
-          <label><input type="checkbox" name="demo_check"> 强制使用内置测试模型/图</label>
-        </div>
-
-        <h2 style="margin-top:22px">打印工艺参数</h2>
-        <div class="row3">
-          <div><label>层高 mm</label><input type="number" step="any" name="layer_height" value="0.2"></div>
-          <div><label>每色层数</label><input type="number" step="1" name="layers_per_color" value="2"></div>
-          <div><label>波长 mm</label><input type="number" step="any" name="wavelength" value="1.6"></div>
-        </div>
-        <div class="row3">
-          <div><label>最大振幅 mm</label><input type="number" step="any" name="max_amplitude" value="0.42"></div>
-          <div><label>基底振幅 mm</label><input type="number" step="any" name="min_amplitude" value="0.05"></div>
-          <div><label>壁厚 mm</label><input type="number" step="any" name="wall_thickness" value="0.85"></div>
-        </div>
-        <div class="row3">
-          <div><label>采样步长 mm</label><input type="number" step="any" name="sample_step" value="0.2"></div>
-          <div><label>波峰下垂 mm</label><input type="number" step="any" name="droop" value="0"></div>
-          <div><label>色段搭接 mm</label><input type="number" step="any" name="overlap" value="0.02"></div>
-        </div>
-        <div class="checks"><label><input type="checkbox" name="preview" checked> 生成波形预览图</label></div>
-
-        <div class="toolbar">
-          <button type="submit" id="run">开始生成</button>
-          <button type="button" class="btn2" id="demo_btn">一键测试（内置模型+图案）</button>
-          <button type="button" class="btn2" id="open_btn">打开输出目录</button>
-          <button type="button" class="btn2" id="clear">清空日志</button>
-        </div>
-        <div class="status" id="status">待命</div>
-      </form>
-      <div class="demo-note">第一次用？直接点「一键测试」：自动生成测试圆柱和测试图案，约 1 秒出结果。</div>
-      <p class="foot">提示：模型必须接近封闭实体；换料次数 = 色段数 − 1，AMS 单次换料约 1~2 分钟。</p>
-    </div>
-
-    <div class="card">
-      <h2>运行日志</h2>
-      <pre id="log">等待任务…</pre>
-      <div id="kpis" class="kpis"></div>
-      <div id="links" class="status"></div>
-      <h2 style="margin-top:20px">波形预览</h2>
-      <div id="preview"><span class="hint">生成后显示</span></div>
-    </div>
-  </div>
-</div>
-
-<script>
-const $ = id => document.getElementById(id);
-let busy = false;
-
-async function startGeneration() {
-  if (busy) return;
-  busy = true; $('run').disabled = true; $('status').textContent = '正在生成…';
-  $('status').className = 'status';
-  try {
-    const r = await fetch('/run', { method:'POST', body:new FormData($('form')) });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.error || '提交失败');
-    poll();
-  } catch (err) {
-    $('status').textContent = '提交失败：' + err.message;
-    $('status').className = 'status err';
-    busy = false; $('run').disabled = false;
-  }
-}
-
-$('form').addEventListener('submit', e => { e.preventDefault(); startGeneration(); });
-
-$('demo_btn').onclick = () => {
-  document.querySelector('[name=demo_check]').checked = true;
-  document.querySelector('[name=output]').value = 'output_demo';
-  document.querySelector('[name=demo_height]').value = '12';
-  $('log').textContent = '';
-  startGeneration();
-};
-
-$('open_btn').onclick = async () => {
-  const output = document.querySelector('[name=output]').value || 'output_wave';
-  try {
-    const r = await fetch('/open', { method:'POST', headers:{'Content-Type':'application/json'},
-                                     body: JSON.stringify({output}) });
-    const j = await r.json();
-    $('status').textContent = j.ok ? ('已打开输出目录：' + j.path)
-                                   : ('打开失败：' + (j.error || ''));
-  } catch (e) { $('status').textContent = '打开失败：' + e.message; }
-};
-
-$('clear').onclick = () => { $('log').textContent = ''; };
-
-function poll() {
-  const timer = setInterval(async () => {
-    try {
-      const j = await (await fetch('/status')).json();
-      $('log').textContent = j.logs.join('\n') || '等待任务…';
-      $('log').scrollTop = $('log').scrollHeight;
-      if (!j.running) {
-        clearInterval(timer); busy = false; $('run').disabled = false;
-        if (j.error) {
-          $('status').textContent = '失败：' + j.error;
-          $('status').className = 'status err';
-        } else {
-          $('status').textContent = '完成 ✓';
-          $('status').className = 'status ok';
-          render(j.result);
-        }
-      }
-    } catch (e) { /* 网络瞬断，下轮继续 */ }
-  }, 600);
-}
-
-function render(s) {
-  if (!s) return;
-  $('kpis').innerHTML = [
-    ['层数', s.layers], ['色段', s.color_blocks], ['换料次数', s.filament_changes],
-    ['轮廓数', s.contours], ['耗时', s.elapsed_sec + ' s']
-  ].map(([k,v]) => `<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
-  const rows = Object.entries(s.outputs || {}).map(([n, o]) =>
-    `<div><a href="/file?name=${n}.stl" download>${n}.stl</a> · ${o.faces.toLocaleString()} 面 · ${o.size_mb} MB · watertight=${o.watertight}</div>`).join('');
-  $('links').innerHTML = rows + `<div style="margin-top:6px">输出目录：${s.output_dir}</div>`;
-  if (s.preview) {
-    $('preview').innerHTML = `<img src="/file?name=preview_wave.png&t=${Date.now()}">`;
-  }
-}
-
-// 刷新页面后恢复上一次的日志与结果；若任务仍在跑则继续轮询
-window.addEventListener('load', async () => {
-  try {
-    const j = await (await fetch('/status')).json();
-    if (j.logs && j.logs.length) {
-      $('log').textContent = j.logs.join('\n');
-      $('log').scrollTop = $('log').scrollHeight;
-    }
-    if (j.running) {
-      busy = true; $('run').disabled = true;
-      $('status').textContent = '正在生成…';
-      poll();
-    } else if (j.result) {
-      $('status').textContent = '完成 ✓';
-      $('status').className = 'status ok';
-      render(j.result);
-    } else if (j.error) {
-      $('status').textContent = '失败：' + j.error;
-      $('status').className = 'status err';
-    }
-  } catch (e) { /* 忽略 */ }
-});
-</script>
-</body>
-</html>
-"""
+ROOT = Path(__file__).parent / "studio"
+ALLOWED_FILES.add("Wave.3mf")
 
 
 def _parse_multipart(handler):
@@ -354,10 +95,10 @@ def _parse_multipart(handler):
 def _coerce(fields):
     p = dict(DEFAULT_PARAMS)
     floats = ["demo_radius", "demo_height", "layer_height", "wavelength",
-              "max_amplitude", "min_amplitude", "wall_thickness", "sample_step",
-              "angle_offset", "twist", "droop", "overlap", "gamma"]
+              "max_amplitude", "min_amplitude", "sample_step",
+              "angle_offset", "tilt", "fuzz", "gamma", "first_height", "contrast", "scale_u", "scale_v", "rotation", "offset_v"]
     ints = ["layers_per_color"]
-    strs = ["model", "image", "output", "mapping", "planar_axis"]
+    strs = ["format", "machine", "process", "texture", "color1", "color2", "mapping", "planar_axis"]
     for k in floats:
         if k in fields and fields[k] != "":
             p[k] = float(fields[k])
@@ -367,6 +108,7 @@ def _coerce(fields):
     for k in strs:
         if k in fields:
             p[k] = fields[k].strip() or None
+    p["invert"] = "invert" in fields
     p["flip_u"] = "flip_u" in fields
     p["flip_v"] = "flip_v" in fields
     p["preview"] = "preview" in fields
@@ -412,8 +154,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
-        if u.path == "/":
-            self._send(200, PAGE, "text/html; charset=utf-8")
+        name = "index.html" if u.path == "/" else u.path[1:]
+        if name in {"index.html", "style.css", "app.js", "three.module.min.js", "STLLoader.js", "OrbitControls.js"}:
+            mime = "text/javascript" if name.endswith(".js") else mimetypes.guess_type(name)[0]
+            self._send(200, (ROOT/name).read_bytes(), mime + "; charset=utf-8")
+            return
+        if u.path == "/vase":
+            self._send(200, vase().export(file_type="stl"), "application/octet-stream")
+            return
+        if u.path == "/profiles":
+            from studio.profiles import catalog
+            self._send(200, json.dumps(catalog(), ensure_ascii=False))
             return
         if u.path == "/status":
             with LOCK:
@@ -445,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
                 payload = json.loads(self.rfile.read(length) or b"{}")
                 with LOCK:
                     state_dir = STATE["out_dir"]
-                out = payload.get("output") or state_dir or "output_wave"
+                out = state_dir or "output_wave"
                 path = os.path.abspath(str(out))
                 os.makedirs(path, exist_ok=True)
                 if os.name == "nt":
@@ -457,6 +208,25 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, json.dumps({"ok": True, "path": path}, ensure_ascii=False))
             except Exception as exc:
                 self._send(400, json.dumps({"ok": False, "error": str(exc)}))
+            return
+        if self.path in ("/model", "/image"):
+            try:
+                size = int(self.headers["Content-Length"])
+                if not 0 < size <= MAX_UPLOAD_MB*1048576:
+                    raise ValueError("文件应小于 100 MB")
+                data = io.BytesIO(self.rfile.read(size))
+                if self.path == "/image":
+                    out = io.BytesIO()
+                    grayscale(data).save(out, "PNG")
+                    self._send(200, out.getvalue(), "image/png")
+                else:
+                    ext = self.headers["Format"].lower()
+                    if ext not in ("stl", "obj", "3mf"):
+                        raise ValueError("请选择 STL、OBJ 或 3MF")
+                    mesh = trimesh.load(data, file_type=ext, force="mesh")
+                    self._send(200, mesh.export(file_type="stl"), "application/octet-stream")
+            except Exception as exc:
+                self._send(400, str(exc))
             return
         if self.path != "/run":
             self._send(404, json.dumps({"error": "not found"}))
@@ -475,21 +245,17 @@ class Handler(BaseHTTPRequestHandler):
                     ensure_ascii=False))
                 return
             params = _coerce(fields)
-            out_dir = os.path.abspath(params["output"] or "output_wave")
-            os.makedirs(os.path.join(out_dir, "uploads"), exist_ok=True)
-            if "model_file" in files and files["model_file"][0]:
-                name, data = files["model_file"]
-                path = os.path.join(out_dir, "uploads", name)
-                with open(path, "wb") as fh:
-                    fh.write(data)
-                params["model"] = path
-            if "image_file" in files and files["image_file"][0]:
-                name, data = files["image_file"]
-                path = os.path.join(out_dir, "uploads", name)
-                with open(path, "wb") as fh:
-                    fh.write(data)
-                params["image"] = path
+            os.makedirs("output_wave", exist_ok=True)
+            out_dir = tempfile.mkdtemp(dir=os.path.abspath("output_wave"))
+            params["output"] = out_dir
+            for key, ext in [("model", ".stl"), ("image", ".png")]:
+                target = Path(out_dir)/(key+ext)
+                target.write_bytes(files[key+"_file"][1])
+                params[key] = str(target)
             with LOCK:
+                if STATE["running"]:
+                    self._send(409, json.dumps({"error": "生成中"}))
+                    return
                 STATE.update(running=True, logs=[], result=None, error=None,
                              out_dir=out_dir)
             threading.Thread(target=_job, args=(params,), daemon=True).start()
