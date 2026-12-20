@@ -32,3 +32,8 @@ article{isolation:isolate;position:relative;overflow:hidden;background:radial-gr
  header>svg{width:26px}
  .modes button{font-size:11px}
 }
+
+#lightRelief{width:100%;color:var(--a);border:1px solid #c6ddd6;margin:8px 0}
+#lightRelief:hover{background:#e8f6f0}
+
+.control[hidden], #wallSettings[hidden]{display:none}

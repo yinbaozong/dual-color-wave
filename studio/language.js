@@ -1,4 +1,13 @@
 const english = {
+  "墙生成器": "Wall generator",
+  "Arachne · 可变线宽": "Arachne · Variable width",
+  "Classic · 固定线宽": "Classic · Fixed width",
+  "峰形圆润度": "Peak roundness",
+  "绒毛下垂感": "Fur droop",
+  "增大后凸起峰顶更宽、更圆，间距保持原值。": "Broaden and round the peaks at the same spacing.",
+  "让绒毛凸起朝下逐层收尾。仅在绒毛纹理中生效。": "Taper the tufts downward across layers. Applies to Fur.",
+  "降低切片负担": "Simplify relief",
+  "将凸起限制在 0.22 mm 以内，间距至少 3.6 mm。保留图案、层高和颜色。": "Reduce relief to at most 0.22 mm and increase spacing to at least 3.6 mm. Keep the image, layer heights and colors.",
   "叠色 · 双色纹理工作台": "Dual Color Wave · Texture Studio",
   "叠色": "Dual Color Wave",
   "双色纹理工作台": "Texture Studio",

@@ -96,9 +96,9 @@ def _coerce(fields):
     p = dict(DEFAULT_PARAMS)
     floats = ["demo_radius", "demo_height", "layer_height", "wavelength",
               "max_amplitude", "min_amplitude", "sample_step",
-              "angle_offset", "tilt", "fuzz", "gamma", "first_height", "contrast", "scale_u", "scale_v", "rotation", "offset_v"]
+              "angle_offset", "tilt", "fuzz", "roundness", "droop", "gamma", "first_height", "contrast", "scale_u", "scale_v", "rotation", "offset_v"]
     ints = ["layers_per_color"]
-    strs = ["format", "machine", "process", "texture", "color1", "color2", "mapping", "planar_axis"]
+    strs = ["wall_generator", "format", "machine", "process", "texture", "color1", "color2", "mapping", "planar_axis"]
     for k in floats:
         if k in fields and fields[k] != "":
             p[k] = float(fields[k])

@@ -58,8 +58,11 @@ def catalog():
 
 def settings(params):
     machine, process = params.get("machine"), params.get("process")
-    result = {"name":"project_settings","from":"project","version":"02.00.02.01",
-              "filament_map":["1","1"],"different_settings_to_system":["layer_height;initial_layer_print_height","","",""]}
+    wall_generator = params.get("wall_generator", "arachne")
+    if wall_generator not in {"arachne", "classic"}:
+        raise ValueError("Unknown wall generator")
+    result = {"wall_generator":wall_generator, "name":"project_settings","from":"project","version":"02.00.02.01",
+              "filament_map":["1","1"],"different_settings_to_system":["layer_height;initial_layer_print_height;wall_generator","","",""]}
     if machine:
         choices, machines, processes = profiles()
         if machine not in choices or process not in choices[machine]["processes"]:

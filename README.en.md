@@ -22,6 +22,8 @@
 | **Generic 3MF + two STLs** | Use your printer's slicer preset. This option works with the generic workflow for Creality and other brands. If the slicer drops the 3MF color assignments, import both STLs together as two parts of one object and assign the filaments individually. | Set both layer heights manually. Preserve the scale, orientation, and relative position of the parts. |
 | **Bambu Studio project** | Open as a project and verify light filament 1 and dark filament 2. | Verify the printer and process settings in the slicer. The local Windows studio can read saved Bambu Studio presets. Recheck both layer heights after changing the process preset. |
 
+Bambu Studio projects default to the Arachne variable-width wall generator. You can select Classic in the export settings. For generic exports, choose the wall generator in your slicer.
+
 The default is **0.12 mm regular layers and a 0.20 mm first layer**. Match these in the slicer, disable adaptive layers, and place the base on the build plate. Supported heights depend on your nozzle. If you change a height, export again so the slice planes stay aligned with the color boundaries.
 
 Slice a small sample first. Inspect the filament preview for thin walls, overhangs, and the number of switches. Alternating layers can increase print time and purge waste. Your printer and slicer need a way to switch materials, such as an automatic filament feeder or dual extrusion.
@@ -40,6 +42,7 @@ The apparent blend comes from the changing proportion of each color visible from
 | Setting | Effect |
 | --- | --- |
 | Relief height | Larger offsets can make the texture and tonal differences stronger. They can also produce overhangs or rough edges. |
+| Peak roundness and fur droop | Roundness broadens peaks. Droop tapers the fur tufts downward across layers. Both can be adjusted independently of spacing and relief height. |
 | Texture spacing and tilt | Set the density and direction. Fine Ridge starts with 1.8 mm spacing and 0.24 mm relief. |
 | Gamma and contrast | Gamma below 1 lightens midtones, above 1 darkens them. High contrast can clip subtle tones. |
 | First and regular layer heights | These define the Z boundaries of the generated geometry. Match them in the slicer. |

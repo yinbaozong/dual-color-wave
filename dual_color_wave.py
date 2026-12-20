@@ -50,7 +50,7 @@ DEFAULT_PARAMS = {
     "demo_height": 20.0,
     "layer_height": 0.2,
     "layers_per_color": 1,
-    "first_height": None, "contrast": 1.0, "tilt": 0., "texture": "micro", "machine": "", "process": "", "fuzz": 0.,
+    "first_height": None, "contrast": 1.0, "tilt": 0., "texture": "micro", "machine": "", "process": "", "fuzz": 0., "roundness": .7, "droop": .35, "wall_generator": "arachne",
     "wavelength": 1.6,
     "max_amplitude": 0.42,
     "min_amplitude": 0.05,
@@ -379,7 +379,8 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
             # One fixed number of ridges around a circular body, independent of radius.
             angle = np.arctan2(pts_xy[:, 1], pts_xy[:, 0])
             pattern = angle*cycles
-            wave = texture_wave(p["texture"], pattern+phase, angle, zc, lam, b, p["fuzz"])
+            wave = texture_wave(p["texture"], pattern+phase, angle, zc, lam, p["fuzz"],
+                                np.clip(p["roundness"], 0., 1.), np.clip(p["droop"], 0., 1.))
             disp = a_min + (a_max-a_min)*weight*(.22+.78*wave)
             holes = [np.asarray(ring.coords) for ring in poly.interiors]
             # Damp protrusions at concave corners before triangulation.
@@ -621,6 +622,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--flip-u", action="store_true", help="水平镜像贴图")
     ap.add_argument("--flip-v", action="store_true", help="垂直镜像贴图")
     ap.add_argument("--tilt", type=float, default=0., help="纹路倾角（度）")
+    ap.add_argument("--roundness", type=float, default=.7, help="峰形圆润度，0 到 1")
+    ap.add_argument("--droop", type=float, default=.35, help="绒毛下垂感，0 到 1")
+    ap.add_argument("--wall-generator", choices=["arachne", "classic"], default="arachne")
     ap.add_argument("--fuzz", type=float, default=0., help="绒毛扰动 0 到 1")
     ap.add_argument("--no-preview", action="store_true", help="不生成波形预览图")
     ap.add_argument("--demo", action="store_true", help="等价于省略 --model/--image，直接跑测试用例")
@@ -657,7 +661,8 @@ def main(argv=None) -> int:
         "gamma": args.gamma,
         "flip_u": args.flip_u,
         "flip_v": args.flip_v,
-        "tilt": args.tilt, "fuzz": args.fuzz,
+        "tilt": args.tilt, "fuzz": args.fuzz, "roundness": args.roundness,
+        "droop": args.droop, "wall_generator": args.wall_generator,
         "preview": not args.no_preview,
     }
     try:

@@ -159,6 +159,9 @@ class TestGenerate(unittest.TestCase):
         with ZipFile(stats["project"]) as archive:
             config = json.loads(archive.read("Metadata/project_settings.config"))
             self.assertEqual(config["filament_colour"], ["#ffaa00", "#163F49"])
+            self.assertEqual(config["filament_is_support"], ["0", "0"])
+            self.assertEqual(config["wall_generator"], "arachne")
+            self.assertIn("wall_generator", config["different_settings_to_system"][0])
             self.assertNotIn("enable_prime_tower", config)
             self.assertNotIn("printer_model", config)
             self.assertEqual(float(config["layer_height"]), .4)

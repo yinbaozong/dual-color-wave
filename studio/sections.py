@@ -43,19 +43,29 @@ class Sections:
         return list(shapely.get_parts(shape.simplify(.018, preserve_topology=True)))
 
 
-def texture_wave(kind, pattern, angle, z, wavelength, block, fuzz):
+def texture_wave(kind, pattern, angle, z, wavelength, fuzz, roundness=0., droop=0.):
     rise = 2*np.pi*z/wavelength
     if kind == "braid":
         pattern += 1.6*np.sin(rise*.6)
     elif kind == "diamond":
-        return (.5 + .5*np.sin(pattern)*np.cos(rise))**1.6
+        return (.5 + .5*np.sin(pattern)*np.cos(rise))**(1.6-roundness)
     elif kind == "scale":
         pattern += 2.2*np.abs(np.cos(rise*.5))
     elif kind == "pearl":
-        return (.5+.5*np.sin(pattern+1.57*np.sin(rise*.5)))**2 * (.55+.45*np.cos(rise))
+        return (.5+.5*np.sin(pattern+1.57*np.sin(rise*.5)))**(2-1.35*roundness) * (.55+.45*np.cos(rise))
     elif kind == "chevron":
         pattern += 2.4*np.arcsin(np.sin(rise*.5))
     elif kind == "ripple":
         pattern += 2*np.sin(rise*.35+3*angle)
-    pattern += fuzz * (1.5*np.sin(7.31*block)+.65*np.sin(13*angle+1.73*block))
-    return (.5+.5*np.sin(pattern))**(1+1.5*fuzz)
+    pattern += fuzz * (1.5*np.sin(rise) + .65*np.sin(13*angle + rise*.5))
+    exponent = (1-roundness)*(1+1.5*fuzz) + .65*roundness
+    ridge = (.5+.5*np.sin(pattern))**exponent
+    if kind == "fur" and droop > 0:
+        # The lower side of each tuft spans more layers. Keep the two
+        # materials on their original horizontal layer boundaries.
+        row = (rise/(2*np.pi) + .10*np.sin(pattern)) % 1.
+        peak = .5 + .28*droop
+        distance = np.where(row < peak, (peak-row)/peak, (row-peak)/(1-peak))
+        envelope = .5+.5*np.cos(np.pi*distance)
+        ridge *= 1-.65*droop*(1-envelope)
+    return ridge

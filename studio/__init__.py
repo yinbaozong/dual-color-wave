@@ -71,7 +71,7 @@ def write_project(path, meshes, colors, params):
         from .profiles import settings
         project = settings(params)
         project.update(dict(
-            filament_colour=colors, filament_type=["PLA"]*2, filament_diameter=["1.75"]*2,
+            filament_colour=colors, filament_is_support=["0", "0"], filament_type=["PLA"]*2, filament_diameter=["1.75"]*2,
             filament_settings_id=[project.get("filament", "Generic PLA")]*2))
         project.pop("filament", None)
         archive.writestr('Metadata/project_settings.config', json.dumps(project))

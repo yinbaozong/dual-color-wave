@@ -21,6 +21,10 @@
 <label for="format">导出格式</label>
 <select id="format"><option value="generic">通用 3MF + 双色 STL</option><option value="bambu">Bambu Studio 工程</option></select>
 <small id="formatHelp"></small>
+<div id="wallSettings" hidden>
+<label for="wall_generator">墙生成器</label>
+<select id="wall_generator"><option value="arachne">Arachne · 可变线宽</option><option value="classic">Classic · 固定线宽</option></select>
+</div>
 <select id="machine" aria-label="打印机"></select><select id="process" aria-label="工艺"></select>
 <div id="print"></div><small id="changes"></small></section>
 <button id="example" data-i="reset">恢复示例</button>
@@ -41,6 +45,7 @@
 </section>
 <section><h3 data-i="wave">表面纹理</h3>
 <div id="style"></div><small id="styleHelp"></small>
+<button id="lightRelief" type="button">降低切片负担</button>
 <div id="surface"></div><small id="caution"></small></section>
 </aside></main>
 <dialog><button data-i="close" title="关闭" aria-label="关闭" onclick="this.parentNode.close()"></button><h2>从贴图到打印</h2>

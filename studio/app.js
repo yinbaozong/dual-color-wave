@@ -20,7 +20,7 @@ wave:'M2 7q5-5 10 0t10 0M2 12q5-5 10 0t10 0M2 17q5-5 10 0t10 0'}
 for(const el of document.querySelectorAll('[data-i]'))el.insertAdjacentHTML('afterbegin','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="'+icons[el.dataset.i]+'"/></svg>')
 const fields={
 uv:[['angle_offset','水平位置',-180,180,1,0,'°'],['offset_v','垂直位置',-1,1,.01,0,'%'],['scale_u','横向缩放',.1,3,.01,1,'%'],['scale_v','纵向缩放',.1,3,.01,1,'%'],['rotation','图案旋转',-180,180,1,0,'°'],['gamma','灰度校正',.2,3,.05,1,''],['contrast','图案对比度',.5,2,.05,1.2,'']],
-surface:[['max_amplitude','凸起高度',.01,1.2,.01,.24,' mm'],['wavelength','纹路间距',.8,15,.1,1.8,' mm'],['tilt','纹路倾角',-80,80,1,0,'°']],
+surface:[['max_amplitude','凸起高度',.01,1.2,.01,.24,' mm'],['wavelength','纹路间距',.8,15,.1,1.8,' mm'],['tilt','纹路倾角',-80,80,1,0,'°'],['roundness','峰形圆润度',0,1,.05,.7,'%'],['droop','绒毛下垂感',0,1,.05,.35,'%']],
 print:[['first_height','首层高度 (mm)',.06,.4,.01,.2],['layer_height','普通层高 (mm)',.06,.4,.01,.12]]}
 let fuzz=0
 for(const [group,list] of Object.entries(fields))for(const [id,name,min,max,step,value] of list){
@@ -62,6 +62,8 @@ for(const [id,text] of Object.entries({
  contrast:'放大亮部和暗部的差异。过高时中间灰度细节会减少。',
  max_amplitude:'单层外轮廓向外伸出的最大距离。过大容易形成悬空、毛刺或细碎路径。',
  wavelength:'纹路在模型最宽处的近似周期。数值越大，纹路越疏。',
+ roundness:'增大后凸起峰顶更宽、更圆，间距保持原值。',
+ droop:'让绒毛凸起朝下逐层收尾。仅在绒毛纹理中生效。',
  tilt:'纹路随高度偏移的角度。0° 为直纹，正负改变方向。',
  first_height:'导出几何和 3MF 的首层共用这个值。更换切片工艺后需要核对。',
  layer_height:'每层交替使用一种耗材。越小越精细，层数、换料次数及切片负担也越高。'
@@ -126,6 +128,7 @@ async function outputBlob(name){
 }
 function changeFormat(){
  const bambu=$('format').value==='bambu'
+ $('wallSettings').hidden=!bambu
  $('machine').hidden=isStatic||!bambu
  $('process').hidden=isStatic||!bambu||!$('machine').value
  $('formatHelp').textContent=bambu?tr('在 Bambu Studio 中打开为项目，并核对层高与耗材。'):tr('沿用自己的切片预设，手动匹配层高。可将两份 STL 作为同一对象的两个零件导入。')
@@ -169,6 +172,14 @@ $('process').onchange=()=>{
  const pair=options[$('machine').value].processes[$('process').value]
  $('layer_height').value=pair[0];$('first_height').value=pair[1];sync()
 }
+hint($('lightRelief'),'将凸起限制在 0.22 mm 以内，间距至少 3.6 mm。保留图案、层高和颜色。')
+$('lightRelief').onclick=()=>{
+ const height=$('max_amplitude')
+ const spacing=$('wavelength')
+ height.value=Math.min(Number(height.value),.22)
+ spacing.value=Math.max(Number(spacing.value),3.6)
+ sync()
+}
 function warnings(){
  let profile=$('format').value==='bambu'?options[$('machine').value]:null,messages=[]
  if(profile){
@@ -206,14 +217,14 @@ let model,size,distance,texture,modelBlob,imageBlob,mode=0,mapping=0,drag=false,
 const actual=new T.Group()
 scene.add(actual)
 const uniforms={}
-for(const k of 'mapTex dims bright dark plain mapping angle_offset offset_v scale_u scale_v rotation gamma flip_u flip_v invert contrast first_height layer_height max_amplitude wavelength tilt fuzz kind'.split(' '))uniforms[k]={value:0}
+for(const k of 'mapTex dims bright dark plain mapping angle_offset offset_v scale_u scale_v rotation gamma flip_u flip_v invert contrast first_height layer_height max_amplitude wavelength tilt fuzz kind roundness droop'.split(' '))uniforms[k]={value:0}
 const shader=new T.ShaderMaterial({uniforms,side:T.DoubleSide,
 vertexShader:`varying vec3 pos,n;
 void main(){pos=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
 fragmentShader:`varying vec3 pos,n;
 uniform vec3 dims,bright,dark;
 uniform sampler2D mapTex;
-uniform float plain,mapping,angle_offset,offset_v,scale_u,scale_v,rotation,gamma,flip_u,flip_v,invert,contrast,first_height,layer_height,max_amplitude,wavelength,tilt,fuzz,kind;
+uniform float plain,mapping,angle_offset,offset_v,scale_u,scale_v,rotation,gamma,flip_u,flip_v,invert,contrast,first_height,layer_height,max_amplitude,wavelength,tilt,fuzz,kind,roundness,droop;
 void main(){
 float theta=atan(pos.y,pos.x);
 float u=mapping==0.?fract(theta/6.2831853+angle_offset/360.):(mapping==1.?pos.x/dims.x:pos.y/dims.y)+.5+angle_offset/360.;
@@ -233,21 +244,30 @@ float rate=6.2831853*tan(radians(tilt))/wavelength;
 float phase=theta*cycles-pos.z*rate;
 float attenuation=1.-smoothstep(.12,.84,fwidth(z));
 float detail=1.-smoothstep(1.,5.,fwidth(phase));
-float fly=sin(13.*theta+pos.z*4.)*.65+1.5*sin(pos.z*9.);
 float h=6.2831853*pos.z/wavelength;
+float fly=sin(13.*theta+h*.5)*.65+1.5*sin(h);
 if(kind==3.)phase+=1.6*sin(h*.6);
 if(kind==5.)phase+=2.2*abs(cos(h*.5));
 if(kind==7.)phase+=2.4*asin(sin(h*.5));
 if(kind==8.)phase+=2.*sin(h*.35+3.*theta);
-float ridge=sin(phase+fuzz*fly);
-if(kind==4.)ridge=sin(phase)*cos(h);
-if(kind==6.)ridge=pow(.5+.5*sin(phase+1.57*sin(h*.5)),2.)*(1.1+.9*cos(h))-1.;
+float pattern=phase+fuzz*fly;
+float peakHeight=pow(.5+.5*sin(pattern),mix(1.+1.5*fuzz,.65,roundness));
+if(kind==4.)peakHeight=pow(.5+.5*sin(phase)*cos(h),1.6-roundness);
+if(kind==6.)peakHeight=pow(.5+.5*sin(phase+1.57*sin(h*.5)),2.-1.35*roundness)*(.55+.45*cos(h));
+if(kind==2.){
+ float row=fract(h/6.2831853+.1*sin(pattern));
+ float peak=.5+.28*droop;
+ float d=row<peak?(peak-row)/peak:(row-peak)/(1.-peak);
+ float envelope=.5+.5*cos(3.14159265*d);
+ peakHeight*=1.-.65*droop*(1.-envelope);
+}
+float ridge=2.*peakHeight-1.;
 float band=-cos(3.14159265*(z+.5));
 float line=cos(6.2831853*z)*attenuation;
 float strength=min(1.65,max_amplitude/.36);
 float tone=clamp(.5+(g-.5)*min(1.,.22+strength)+ridge*.115*strength*detail,0.,1.);
 tone=mix(tone,step(.0,band),attenuation*.83);
-float relief=detail*strength*(.16*ridge+.11*fuzz*sin(phase*2.+fly));
+float relief=detail*strength*(.22*ridge);
 vec3 base=mix(dark,bright,tone)*(1.+relief-.11*line);
 if(plain>0.)base=vec3(.68,.71,.72);
 float key=dot(N,normalize(vec3(-.6,-.75,.85)));
@@ -287,6 +307,7 @@ function sync(){
   $(id).parentNode.lastChild.textContent=$(id).value.toUpperCase()
  }
  $('gradient').style.background='linear-gradient(90deg,'+$('color1').value+','+$('color2').value+')'
+ $('droop').closest('.control').hidden=styleIndex!==2;
  uniforms.kind.value=styleIndex;uniforms.fuzz.value=fuzz;uniforms.mapping.value=mapping;uniforms.mapTex.value=texture;uniforms.dims.value=size
  if(model){
  let layers=1+Math.max(0,Math.ceil((size.z-$('first_height').value)/$('layer_height').value-1e-6))
@@ -455,6 +476,7 @@ $('save').onclick=async()=>{
  if($('color1').value===$('color2').value){info.textContent=tr('请为两种耗材选择不同颜色');return}
  if($('format').value==='bambu'&&options[$('machine').value]&&$('changes').classList.contains('warn')&&!confirm($('caution').textContent+tr(' 仍按当前参数生成？')))return
  form.set('format',$('format').value)
+ form.set('wall_generator',$('wall_generator').value)
  form.set('fuzz',fuzz)
  form.set('texture',surfaces[styleIndex][0])
  form.set('machine',$('machine').value);form.set('process',$('process').value)
