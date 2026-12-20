@@ -2,14 +2,14 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>叠色 · 双色纹理工作台</title><link rel="stylesheet" href="./style.css">
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
-<header><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#117966" stroke-width="3.3" stroke-linecap="round"><path d="M3 12Q9 3 18 9T33 6M3 20Q9 11 18 17T33 14M3 28Q9 19 18 25T33 22"/></svg><b>叠色</b><span>双色纹理工作台</span><div class="space"></div><button id="help" data-i="help">使用指南</button><button class="primary" id="save" data-i="download" disabled>导出 3MF</button></header>
+<header><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#117966" stroke-width="3.3" stroke-linecap="round"><path d="M3 12Q9 3 18 9T33 6M3 20Q9 11 18 17T33 14M3 28Q9 19 18 25T33 22"/></svg><b>叠色</b><span>双色纹理工作台</span><div class="space"></div><button id="language" type="button">English</button><button id="help" data-i="help">使用指南</button><button class="primary" id="save" data-i="download" disabled>导出 3MF</button></header>
 <main>
 <aside>
 <section><h3 data-i="cube">模型</h3>
-<label class="upload"><input hidden type="file" id="model" accept=".stl,.obj,.3mf"><img id="thumb"><div><strong id="mn">弧形花瓶.stl</strong><small id="dims">正在加载…</small></div><i data-i="replace"></i></label>
+<label class="upload"><input hidden type="file" id="model" aria-label="替换模型" accept=".stl,.obj,.3mf"><img id="thumb" alt=""><div><strong id="mn">弧形花瓶.stl</strong><small id="dims">正在加载…</small></div><i data-i="replace"></i></label>
 </section>
 <section><h3 data-i="image">纹理图像</h3>
-<label class="upload photo"><input hidden type="file" id="image" accept="image/*"><img id="pic"><div><strong id="pn">远山松林.png</strong><small id="pixels"></small></div><i data-i="replace"></i></label>
+<label class="upload photo"><input hidden type="file" id="image" aria-label="替换图片" accept="image/*"><img id="pic" alt=""><div><strong id="pn">远山松林.png</strong><small id="pixels"></small></div><i data-i="replace"></i></label>
 <div class="row sub"><span data-i="check">自动灰度</span><label><input type="checkbox" id="invert">反相</label></div>
 </section>
 <section><h3 data-i="stack">双色耗材<button id="swap" title="交换颜色" data-i="swap"></button></h3>
@@ -43,9 +43,9 @@
 <div id="style"></div><small id="styleHelp"></small>
 <div id="surface"></div><small id="caution"></small></section>
 </aside></main>
-<dialog><button data-i="close" onclick="this.parentNode.close()"></button><h2>从贴图到打印</h2>
+<dialog><button data-i="close" title="关闭" aria-label="关闭" onclick="this.parentNode.close()"></button><h2>从贴图到打印</h2>
 <p>点击或拖放替换模型和图片。支持 STL、OBJ、3MF 几何，以及 PNG、JPEG、BMP、WebP 等位图。透明背景按白色处理。</p>
 <p>用左键转动视角，点击底部十字箭头后可直接拖动图案。柱面贴图沿周向平铺，正面和侧面投影会穿透两侧。</p>
 <p>混色预览模拟视觉效果。导出后切换到「导出网格」检查实际起伏。按原模型截面保留内孔、底部和实心区，只在外侧加纹理。绒毛通过每层错开的短波峰模拟。</p>
-<p>在 Bambu Studio 中选择「打开为项目」，核对耗材 1 / 2 与 AMS 映射。关闭自适应层高。使用与这里一致的首层和普通层高，先切片检查悬空、薄壁及换色次数。</p></dialog>
+<p>在 Bambu Studio 中选择「打开为项目」，核对耗材 1 / 2 与 AMS 映射。关闭自适应层高。使用与这里一致的首层和普通层高，先切片检查悬空、薄壁及换色次数。</p><p><a id="documentation" href="https://github.com/yinbaozong/dual-color-wave" target="_blank" rel="noopener">项目文档</a></p></dialog>
 <script type="module" src="./app.js"></script></html>

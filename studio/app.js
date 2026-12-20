@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bindLanguage, language, tr} from './language.js'
 import {OrbitControls} from './OrbitControls.js'
 import {STLLoader} from './STLLoader.js'
 const $=id=>document.getElementById(id), q=s=>document.querySelector(s)
@@ -42,11 +43,11 @@ function hint(el,text){
  const box=$('hint')
  const showTip=()=>{
   const r=el.getBoundingClientRect()
-  box.textContent=text;box.hidden=false
+  box.textContent=tr(text);box.hidden=false
   box.style.left=(r.left>245?r.left-235:Math.min(innerWidth-235,r.right+6))+'px'
   box.style.top=Math.max(6,Math.min(innerHeight-box.offsetHeight-6,r.top))+'px'
  }
- el.setAttribute('aria-description',text)
+ el.dataset.hint=text
  el.onmouseenter=el.onfocusin=showTip
  el.onmouseleave=el.onfocusout=()=>box.hidden=true
 }
@@ -107,32 +108,33 @@ function browserTask(action,payload={},transfer=[]){
    else task.resolve(data)
   }
   worker.onerror=event=>{
-   for(const task of pending.values())task.reject(Error(event.message||'无法加载浏览器计算模块'))
+   for(const task of pending.values())task.reject(Error(event.message||tr('无法加载浏览器计算模块')))
    pending.clear();worker.terminate();worker=null
   }
  }
  return new Promise((resolve,reject)=>{
   const id=++workerSerial
   pending.set(id,{resolve,reject})
-  worker.postMessage({id,action,payload},transfer)
+  worker.postMessage({id,action,payload,language},transfer)
  })
 }
 async function outputBlob(name){
  if(isStatic)return new Blob([(await browserTask('file',{name})).bytes])
  const response=await fetch('/file?name='+name)
- if(!response.ok)throw Error('读取文件失败')
+ if(!response.ok)throw Error(tr('读取文件失败'))
  return response.blob()
 }
 function changeFormat(){
  const bambu=$('format').value==='bambu'
  $('machine').hidden=isStatic||!bambu
  $('process').hidden=isStatic||!bambu||!$('machine').value
- $('formatHelp').textContent=bambu?'在 Bambu Studio 中打开为项目，并核对层高与耗材。':'沿用自己的切片预设，手动匹配层高。可将两份 STL 作为同一对象的两个零件导入。'
+ $('formatHelp').textContent=bambu?tr('在 Bambu Studio 中打开为项目，并核对层高与耗材。'):tr('沿用自己的切片预设，手动匹配层高。可将两份 STL 作为同一对象的两个零件导入。')
 }
 $('format').onchange=()=>{changeFormat();sync()}
 async function addDownload(parent,name,label,filename=name,automatic=false){
  const link=document.createElement('a')
- link.textContent=label
+ link.textContent=tr(label)
+ link.dataset.translation=label
  link.download=filename
  if(isStatic){
   link.href='#'
@@ -150,12 +152,15 @@ async function addDownload(parent,name,label,filename=name,automatic=false){
 async function initProfiles(){
  if(isStatic){changeFormat();return}
  const res=await fetch('/profiles')
- if(!res.ok)throw Error('请使用最新版启动器重新打开工作台')
+ if(!res.ok)throw Error(tr('请使用最新版启动器重新打开工作台'))
  const data=await res.json()
  options=data.options;recent=data.process
- $('machine').add(new Option('通用 · 仅同步层高与颜色',''))
- for(const key of Object.keys(options).sort())$('machine').add(new Option(key===data.recent?'最近使用 · '+key:key,key))
- if(options[data.recent])$('machine').value=data.recent
+ $('machine').add(new Option(tr('通用 · 仅同步层高与颜色'),''))
+ for(const key of Object.keys(options).sort())$('machine').add(new Option(key===data.recent?tr('最近使用 · ')+key:key,key))
+ if(options[data.recent]){
+  $('machine').value=data.recent
+  $('machine').selectedOptions[0].dataset.recent='true'
+ }
  if(options[data.recent])$('format').value='bambu'
  setProcesses(true);changeFormat()
 }
@@ -169,10 +174,10 @@ function warnings(){
  if(profile){
   const max=profile.max
   if(+$('first_height').value>max||+$('layer_height').value>max||+$('layer_height').value<profile.min)
-   messages.push('所选喷嘴的预设范围为 '+profile.min+'–'+max+' mm。请核对层高或选择其他打印机。')
-  if(+$('max_amplitude').value>profile.nozzle)messages.push('凸起超过喷嘴直径，请先试印小样。')
+   messages.push(tr(`所选喷嘴的预设范围为 ${profile.min}–${max} mm。请核对层高或选择其他打印机。`, `The selected nozzle supports ${profile.min}–${max} mm. Check the layer heights or select another printer.`))
+  if(+$('max_amplitude').value>profile.nozzle)messages.push(tr('凸起超过喷嘴直径，请先试印小样。'))
  }
- if(+$('max_amplitude').value>.55)messages.push('大幅凸起可能造成悬空和毛刺。')
+ if(+$('max_amplitude').value>.55)messages.push(tr('大幅凸起可能造成悬空和毛刺。'))
  $('caution').textContent=messages.join(' ')
  $('changes').classList.toggle('warn',!!messages.length)
  if(messages.length)$('changes').textContent+=' '+messages[0]
@@ -285,10 +290,34 @@ function sync(){
  uniforms.kind.value=styleIndex;uniforms.fuzz.value=fuzz;uniforms.mapping.value=mapping;uniforms.mapTex.value=texture;uniforms.dims.value=size
  if(model){
  let layers=1+Math.max(0,Math.ceil((size.z-$('first_height').value)/$('layer_height').value-1e-6))
- $('changes').textContent=layers+' 层 · 首层 '+$('first_height').value+' / 普通 '+$('layer_height').value+' mm 将同步写入 3MF。关闭自适应层高。'
- warnings()
+ updateLayerNote(layers)
  show(0)
  }
+}
+function exportSummary(stats, outdated){
+ if(outdated)return tr('参数已变更 · 上次导出')
+ if(stats.invalid_inner||stats.skipped)return tr('轮廓异常，请检查切片')
+ return tr(`已生成 ${stats.layers} 层 · 整层交替`, `Generated ${stats.layers} layers · alternating colors`)
+}
+function reliefSummary(count){
+ return tr(` · ${count} 处已减弱凸起`, ` · Reduced relief on ${count} contours`)
+}
+let lastPreviewLayers;
+function updateLayerNote(layers = lastPreviewLayers){
+ if(layers===undefined)return
+ lastPreviewLayers=layers
+ const first=$('first_height').value, regular=$('layer_height').value
+ const suffix=$('format').value==='generic'
+  ? tr('在切片器中手动匹配，关闭自适应层高。','Match these values in your slicer and disable adaptive layers.')
+  : tr('已用于 3MF 工程。关闭自适应层高。','These values are written to the 3MF project. Disable adaptive layers.')
+ $('changes').textContent=tr(`${layers} 层 · 首层 ${first} / 普通 ${regular} mm。`, `${layers} layers · first ${first} / regular ${regular} mm. `)+suffix
+ warnings()
+}
+let imageIsDemo=true,modelIsDemo=true;
+function translateProgress(message){
+ const match=message.match(/截面 (\d+) \/ (\d+)/)
+ if(match)return tr(match[0],`Cross sections ${match[1]} / ${match[2]}`)
+ return tr('正在生成双色 3MF…')
 }
 function landscape(){
  const c=document.createElement('canvas'),p=c.getContext('2d')
@@ -336,7 +365,7 @@ async function load(kind,file){
  const url=URL.createObjectURL(blob),img=new Image()
  img.src=url;await img.decode()
  URL.revokeObjectURL($('pic').src)
- $('pic').src=url;$('pn').textContent=file?.name||'远山松林.png'
+ $('pic').src=url;imageIsDemo=!file;$('pn').textContent=file?.name||tr('远山松林.png')
  $('pixels').textContent=img.width+' × '+img.height+' px'
  texture?.dispose();texture=new T.Texture(img);texture.needsUpdate=true;imageBlob=blob
  }else{
@@ -344,11 +373,11 @@ async function load(kind,file){
  let geo=new STLLoader().parse(await blob.arrayBuffer())
  geo.computeBoundingBox()
  const next=geo.boundingBox.getSize(new T.Vector3())
- if(!next.toArray().every(x=>Number.isFinite(x)&&x>0))throw Error('模型尺寸无效')
+ if(!next.toArray().every(x=>Number.isFinite(x)&&x>0))throw Error(tr('模型尺寸无效'))
  size=next;modelBlob=blob;geo.center();geo.translate(0,0,size.z/2);geo.computeVertexNormals()
  if(model){scene.remove(model);model.geometry.dispose()}
  model=new T.Mesh(geo,shader);scene.add(model)
- $('mn').textContent=file?.name||'弧形花瓶.stl'
+ modelIsDemo=!file;$('mn').textContent=file?.name||tr('弧形花瓶.stl')
  $('dims').textContent=size.toArray().map(x=>+x.toFixed(1)).join(' × ')+' mm'
  shadow.scale.set(size.x*1.45,size.y*1.45,1)
  grid.scale.setScalar(Math.max(...size.toArray())/70)
@@ -361,7 +390,7 @@ async function load(kind,file){
  $('thumb').src=c.toDataURL();grid.visible=visible
  }
  sync()
- }catch(e){$('info').textContent='加载失败 · '+e.message}
+ }catch(e){$('info').textContent=tr('加载失败 · ')+e.message}
  finally{busy=false;$('save').disabled=!(imageBlob&&modelBlob)}
 }
 for(let id of ['model','image']){
@@ -377,7 +406,7 @@ tabs(q('.modes'),async i=>{
  const stats=currentResult,v=version
  if(!stats||busy)return show(0)
  busy=true;$('save').disabled=true;$('mesh').disabled=true
- const note=document.createElement('span');note.textContent=' · 加载网格中';$('info').append(note)
+ const note=document.createElement('span');note.textContent=tr(' · 加载网格中');$('info').append(note)
  try{
   for(const key of Object.keys(stats.outputs)){
    const res=await outputBlob(key+'.stl')
@@ -392,7 +421,7 @@ tabs($('mapping'),i=>{mapping=i;sync()})
 tabs($('style'),i=>{
  styleIndex=i;fuzz=i===2?1:0
  const [,,amp,spacing,desc]=surfaces[i]
- $('max_amplitude').value=amp;$('wavelength').value=spacing;$('styleHelp').textContent=desc;sync()
+ $('max_amplitude').value=amp;$('wavelength').value=spacing;$('styleHelp').textContent=tr(desc);sync()
 })
 $('swap').onclick=()=>{let a=$('color1');[a.value,$('color2').value]=[$('color2').value,a.value];sync()}
 $('reset').onclick=()=>{for(let [k,,,,,v] of fields.uv)$(k).value=v;for(let k of ['flip_u','flip_v','invert'])$(k).checked=false;$('mapping').firstChild.click()}
@@ -422,9 +451,9 @@ $('save').onclick=async()=>{
   if(el.value===''||!el.reportValidity())return
   form.set(el.id,el.value)
  }
- if(size.z<=+$('first_height').value){info.textContent='模型不足两层，请减小首层高度';return}
- if($('color1').value===$('color2').value){info.textContent='请为两种耗材选择不同颜色';return}
- if($('format').value==='bambu'&&options[$('machine').value]&&$('changes').classList.contains('warn')&&!confirm($('caution').textContent+' 仍按当前参数生成？'))return
+ if(size.z<=+$('first_height').value){info.textContent=tr('模型不足两层，请减小首层高度');return}
+ if($('color1').value===$('color2').value){info.textContent=tr('请为两种耗材选择不同颜色');return}
+ if($('format').value==='bambu'&&options[$('machine').value]&&$('changes').classList.contains('warn')&&!confirm($('caution').textContent+tr(' 仍按当前参数生成？')))return
  form.set('format',$('format').value)
  form.set('fuzz',fuzz)
  form.set('texture',surfaces[styleIndex][0])
@@ -432,13 +461,13 @@ $('save').onclick=async()=>{
  form.set('model_file',modelBlob,'input.stl');form.set('image_file',imageBlob,'image.png')
  form.set('mapping',mapping?'planar':'cylindrical');form.set('planar_axis',mapping===2?'y':'x')
  form.set('min_amplitude','0')
- busy=true;$('save').disabled=true;info.textContent='正在计算截面…'
+ busy=true;$('save').disabled=true;info.textContent=tr('正在计算截面…')
  try{
  let stats
  if(isStatic){
   const model=await modelBlob.arrayBuffer(),image=await imageBlob.arrayBuffer()
   form.delete('model_file');form.delete('image_file')
-  onProgress=message=>info.textContent=message
+  onProgress=message=>info.textContent=translateProgress(message)
   stats=(await browserTask('run',{model,image,fields:Object.fromEntries(form)},[model,image])).result
  }else{
   let r=await (await fetch('/run',{method:'POST',body:form})).json()
@@ -446,24 +475,52 @@ $('save').onclick=async()=>{
   do{
    await new Promise(resolve=>setTimeout(resolve,450))
    r=await (await fetch('/status')).json()
-   info.textContent=r.logs.at(-1)?.startsWith('截面')?r.logs.at(-1)+' · '+Math.round((performance.now()-began)/1000)+' 秒':'正在生成双色 3MF…'
+   info.textContent=r.logs.at(-1)?.startsWith('截面')?translateProgress(r.logs.at(-1))+' · '+Math.round((performance.now()-began)/1000)+tr(' 秒',' s'):tr('正在生成双色 3MF…')
   }while(r.running)
   if(r.error)throw Error(r.error)
   stats=r.result
  }
- info.textContent=(version!==v?'参数已变更 · 上次导出':stats.invalid_inner||stats.skipped?'轮廓异常，请检查切片':'已生成 '+stats.layers+' 层 · 整层交替')
+ const summary=document.createElement('span')
+ summary.id='exportSummary'
+ summary.dataset.outdated=String(version!==v)
+ summary.textContent=exportSummary(stats,version!==v)
+ info.replaceChildren(summary)
  await addDownload(info,'Wave.3mf','下载 3MF','Wave_L'+stats.params.layer_height+'_F'+stats.params.first_height+'.3mf',true)
  for(const key of Object.keys(stats.outputs))
   await addDownload(info,key+'.stl',key==='wave_white'?'亮色 STL':'暗色 STL')
  while(actual.children.length){let m=actual.children[0];actual.remove(m);m.geometry.dispose();m.material.dispose()}
  currentResult=stats
  $('mesh').disabled=v!==version
- if(stats.reduced)info.append(' · '+stats.reduced+' 处已减弱凸起')
+ if(stats.reduced){
+  const relief=document.createElement('span')
+  relief.id='reliefSummary'
+  relief.textContent=reliefSummary(stats.reduced)
+  info.append(relief)
+ }
  }catch(e){info.textContent=e.message}
  finally{busy=false;$('save').disabled=false}
 }
+bindLanguage($('language'),()=>{
+ changeFormat()
+ updateLayerNote()
+ $('styleHelp').textContent=tr(surfaces[styleIndex][4])
+ const summary=$('exportSummary')
+ if(summary&&currentResult)summary.textContent=exportSummary(currentResult,summary.dataset.outdated==='true')
+ if($('reliefSummary')&&currentResult)$('reliefSummary').textContent=reliefSummary(currentResult.reduced)
+ $('hint').hidden=true
+ if(imageIsDemo)$('pn').textContent=tr('远山松林.png')
+ if(modelIsDemo)$('mn').textContent=tr('弧形花瓶.stl')
+ for(const element of document.querySelectorAll('[data-hint]'))
+  element.setAttribute('aria-description', tr(element.dataset.hint))
+ for(const link of document.querySelectorAll('[data-translation]'))
+  link.textContent=tr(link.dataset.translation)
+ if($('machine').options.length)$('machine').options[0].textContent=tr('通用 · 仅同步层高与颜色')
+ const selectedRecent=[...$('machine').options].find(o=>o.dataset.recent)
+ if(selectedRecent)selectedRecent.textContent=tr('最近使用 · ')+selectedRecent.value
+ $('documentation').href='https://github.com/yinbaozong/dual-color-wave/blob/main/'+(language==='en'?'README.en.md':'README.md')
+})
 await initProfiles()
 await load('image')
-if(isStatic)$('info').textContent='首次打开正在加载浏览器计算模块…'
+if(isStatic)$('info').textContent=tr('首次打开正在加载浏览器计算模块…')
 await load('model')
 

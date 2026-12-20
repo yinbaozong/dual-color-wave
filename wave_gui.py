@@ -155,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         name = "index.html" if u.path == "/" else u.path[1:]
-        if name in {"index.html", "style.css", "app.js", "three.module.min.js", "STLLoader.js", "OrbitControls.js"}:
+        if name in {"index.html", "style.css", "app.js", "language.js", "three.module.min.js", "STLLoader.js", "OrbitControls.js"}:
             mime = "text/javascript" if name.endswith(".js") else mimetypes.guess_type(name)[0]
             self._send(200, (ROOT/name).read_bytes(), mime + "; charset=utf-8")
             return

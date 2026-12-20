@@ -1,165 +1,75 @@
-# Dual Color Wave · 双色波浪混色 3D 打印生成器
+# 叠色 · Dual Color Wave
 
-[![Tests](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml/badge.svg)](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[简体中文](README.md) · [English](README.en.md) · [在线工作台](https://yinbaozong.github.io/dual-color-wave/)
 
-## 在线工作台
+**把一张图片投到花瓶、雕塑或其他 3D 模型上，用两种耗材打印出深浅变化。** 每个打印层只使用一种耗材，亮层与暗层交替。程序根据图片摆动各层的外轮廓，让观察者从侧面看到的两种颜色比例发生变化。比如用米白与深蓝打印花瓶，天空会更偏米白，树影会更偏深蓝。
 
-[打开 GitHub Pages 工作台](https://yinbaozong.github.io/dual-color-wave/)。浏览器在本机处理文件，模型与图像不会上传。首次使用需要联网加载 Python 浏览器运行时。桌面 Chrome 或 Edge 更适合大模型。
+[![Tests](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml/badge.svg)](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-- **拓竹**可选择 Bambu Studio 工程。Windows 本地版可读取已保存的打印机与工艺，网页端请在切片器中选择打印机。打开为项目后核对打印机、层高和耗材映射。
-- **创想三维及其他品牌**可使用通用 3MF 和分色 STL。先选择自己机器的切片预设。若切片器没有保留 3MF 的耗材颜色，将两份 STL 一起导入为同一对象的两个零件，再分别分配耗材。
-- 普通层高默认 **0.12 mm**，首层 **0.20 mm**。通用 3MF 和 STL 需要手动在切片器中匹配这两个值，关闭可变层高。双色打印需要打印机与切片器支持对应的换料方案。整层交替可能产生大量换料。
+![弧形花瓶上的远山与松林图案。图中为软件模拟预览。](docs/images/studio-preview.png)
 
-把 **普通图片 + 一个封闭 3D 模型** 变成一个双色 3MF，另存两个 STL 备用。传统整圈模式下，
-黑白两色按层交替挤出，外轮廓被灰度控制的正弦波浪调制——远看就是模型表面
-浮现出的那张灰阶图像。灵感来自 ACM SIGGRAPH 2025 公开研究成果
-（Surface Palettes）的「波浪形双色表面」思想，本仓库是其工程化实现。
+## 从示例到第一件打样
 
-![波形预览](docs/images/preview-wave.png)
+1. **打开工作台。** 默认载入一只花瓶和一张山林图片，可立即旋转查看。右上角可切换至 English。首次打开在线版会下载浏览器计算模块，模型和图片在本机处理。
+2. **换成自己的模型和图片。** 拖入封闭的 STL、OBJ 或 3MF，以及 PNG、JPEG、BMP、WebP 等位图。彩色图会转成灰度，透明区域按白色处理。花瓶优先试「柱面环绕」，近平面的模型可以试「正面投影」或「侧面投影」。
+3. **调整图案和表面。** 左键旋转视角，右键平移，滚轮缩放。点击底部十字箭头再拖动可移动贴图。右侧可调角度、缩放、灰度和对比度，也可以选择平滑、微凸、绒毛、编织、菱格、鱼鳞、珠点、人字或流波。每种纹理有示意图，鼠标悬停可查看说明。
+4. **选两种耗材颜色并导出。** 颜色 1 对应图像亮部，颜色 2 对应暗部。导出后点「导出网格」可检查实际生成的几何。再按下方说明在切片器中装配两种耗材并切片。
 
-**工作原理（5 步管线）**
+## 切片器设置
 
-1. 按「色段」做水平截面，取外轮廓；
-2. 等弧长重采样，起点按极角对齐（保证波峰沿同一母线竖直编织）；
-3. 柱面 / 平面 UV 映射，采样灰度 $I\in[0,1]$；
-4. 正弦法向调制：白层振幅 ∝ $I$，黑层振幅 ∝ $1-I$，两层相位相差 $\pi$，
-   从远处两种颜色的面积比混合出灰阶；
-5. 厚壁扫掠生成 watertight 环形棱柱，按颜色合并导出。
+| 导出选项 | 导入方式 | 需要核对 |
+| --- | --- | --- |
+| **通用 3MF + 双色 STL** | 适合创想三维等品牌。用本机切片预设导入 3MF。如果颜色没有保留，一起导入亮、暗两个 STL，选择作为同一对象的两个零件，然后分别指定耗材。 | 手动匹配网页上的两项层高，维持原始比例、朝向和两个零件的相对位置。 |
+| **Bambu Studio 工程** | 选择「打开为项目」，并检查亮色槽 1 和暗色槽 2 的分配。 | 网页端请在切片器中核对打印机及工艺。Windows 本地版可读取已保存的 Bambu Studio 预设。更换工艺后重新核对层高。 |
 
-适合拓竹 Bambu Lab（单喷头 + AMS，或 H2D 双喷头）以及任何支持
-「单对象多零件、按零件换色」的切片软件。
+默认**普通层高 0.12 mm，首层 0.20 mm**。切片器要使用相同数值、关闭可变层高，并让模型底部落在打印平台上。不同喷嘴支持的层高范围不同。修改层高后应从工作台重新导出，否则切片的 Z 平面可能穿到另一种颜色的几何中。
 
-## 特性
+建议先切片一个小样，按耗材颜色看预览，检查薄壁、悬空和换料次数。每层换色会增加时间与冲刷量，实际耗时以切片器为准。硬件需要支持自动换料、双喷头或其他可行的换料方式。
 
-- **零素材也能跑**：`--demo` 自动生成测试圆柱与测试灰度图，约 1 秒出结果
-- **两种贴图映射**：`cylindrical` 柱面（花瓶 / 雕像 / 圆柱）与 `planar` 平面（画板 / 浮雕）
-- **参数全开放**：波长、振幅、层高、每色层数、灰阶 gamma 校正、纹路倾角和绒毛扰动
-- **可预测的工艺指标**：自动报告层数、色段数、**换料次数**、面数、体积、watertight 检查
-- **波形预览图**：展开图 + 俯视图 + 振幅剖面，不打印也能看效果
-- **本地网页 UI**：上传文件、调参数、看日志、下载 STL，双击即用
-- **纯 Python 栈**：numpy / trimesh / shapely / pillow，无需任何 C 编译
+## 算法原理
 
-## 安装
+1. **按平面求截面。** 利用三角面的 Z 范围索引，只处理当前层相交的三角面。把交线拼成封闭多边形，保留截面中的内孔和实心区域。
+2. **投影并采样灰度。** 对外轮廓等弧长重采样。柱面投影用周向角和高度定位图片，平面投影用 X 或 Y 与高度定位。采样后应用翻转、反相、Gamma 和对比度设置，得到修正灰度 $g$。
+3. **改变轮廓起伏。** 亮色段用 $g$ 作为凸起权重，暗色段用 $1-g$。微凸预设使用正弦波，两色的基准相位相差半周期。其他预设把波形沿高度调制，例如让波峰摆动形成编织纹。灰度决定凸起的幅度，间距与倾角决定波形的位置。轮廓沿外法线偏移，发生自交时会尝试减小偏移。
+4. **按颜色合并几何。** 将每个截面三角化后在该层的上下边界之间拉伸。同色层合并为一个零件，两个零件打包为 3MF，并可分别下载 STL。最终的刀路和换料由切片器生成。
 
-需要 Python 3.10+（3.13 已验证）：
+这里的混色来自侧面可见面积的变化。实际亮度还受观察角度、耗材、喷嘴与线宽影响。3D 视窗模拟这种效果，导出网格与切片预览可用来检查实际几何和路径。小于层高的细节可能丢失。平面投影会同时影响模型两侧。绒毛是错开的几何波峰，仍用普通平面切片。
+
+### 常用调整
+
+| 设置 | 对结果的影响 |
+| --- | --- |
+| 凸起高度 | 增大通常让轮廓和色差更明显，也更容易出现悬空或毛刺。 |
+| 纹路间距、倾角 | 决定纹理疏密和走向。微凸预设从 1.8 mm 间距、0.24 mm 凸起开始。 |
+| Gamma、对比度 | Gamma 小于 1 提亮中间调，大于 1 压暗。对比度过高会损失灰度细节。 |
+| 普通层高、首层高度 | 共同确定实际几何的 Z 边界，需要与切片设置匹配。 |
+
+## 本地运行与开发
+
+需要 Python 3.10 或更高版本。Windows 安装依赖后可双击 [启动UI.bat](启动UI.bat)。
 
 ```bash
 git clone https://github.com/yinbaozong/dual-color-wave.git
 cd dual-color-wave
 python -m pip install -r requirements.txt
+python wave_gui.py
+
+# 命令行生成示例。两个层高显式设为网页默认值。
+python dual_color_wave.py --demo --first-height 0.20 --layer-height 0.12
+python dual_color_wave.py --help
+python -m unittest discover tests -v
+
+# 构建静态站，使用 HTTP 服务打开。
+python scripts/build_pages.py _site
+python -m http.server --directory _site
 ```
 
-国内网络建议用镜像：`python -m pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/`
+核心几何在 [dual_color_wave.py](dual_color_wave.py) 与 [studio/sections.py](studio/sections.py)，在线版在 Web Worker 里通过 Pyodide 运行同一套算法。CLI 还可用 `--layers-per-color` 将多层归为同一颜色段，降低预期换料次数，代价是纵向色带变宽。
 
-## 快速开始
+## 参考文献与相关工具
 
-### 1) 命令行
+- Tim Reiner、Nathan Carr、Radomír Měch、Ondřej Šťava、Carsten Dachsbacher、Gavin Miller，*Dual-Color Mixing for Fused Deposition Modeling Printers*，Computer Graphics Forum / Eurographics 2014。通过交替颜色以及微小轮廓偏移实现视觉混色，并讨论用跨层投影与松弛对齐采样。本项目借鉴其几何混色思路，采用自己的截面与纹理采样流程。[论文 PDF](https://cg.ivd.kit.edu/publications/2014/DCM/DualColorMixing.pdf)
+- Tim Kuipers、Willemijn Elkhuizen、Jouke Verlinden、Eugeni Doubrovski，*Hatching for 3D Prints: Line-Based Halftoning for Dual Extrusion Fused Deposition Modeling*，Computers & Graphics 74，2018。讨论交替耗材层及外轮廓偏移对可见线宽的影响。[论文 DOI](https://doi.org/10.1016/j.cag.2018.04.006)
+- *Prusa ColorMix Shading* 是相关的开源应用，用虚拟光源生成明暗，并配合 Prusa ColorMix 工作流。本项目的图案来自用户导入的图片，颜色比例由外轮廓几何控制。[项目仓库](https://github.com/prusa3d/ColorMix-Shading)
 
-```bash
-# 一键测试：自动生成测试圆柱 + 测试图，输出 output_wave/wave_white.stl & wave_black.stl
-python dual_color_wave.py --demo
-
-# 正式使用：花瓶/雕像用柱面映射
-python dual_color_wave.py --model vase.stl --image portrait.png --output out1
-
-# 方形画板/浮雕用平面映射
-python dual_color_wave.py --model board.stl --image logo.png --mapping planar --output out2
-
-# 换风格：更细的颗粒 + 斜纹
-python dual_color_wave.py --demo --wavelength 1.2 --tilt 25
-
-python dual_color_wave.py --help     # 全部参数
-```
-
-### 2) 网页 UI（推荐新手）
-
-```bash
-python dual_color_wave.py --gui       # 或 python wave_gui.py
-```
-
-Windows 用户直接双击 **`启动UI.bat`** 即可。
-
-打开本地页面后可直接拖入 STL、OBJ、3MF 及彩色位图。透明处按白色处理。左键旋转，右键平移，滚轮缩放，十字箭头切换为拖动贴图。导出后可查看真实网格。输出保存在 output_wave 的独立子目录。
-
-## 导入 Bambu Studio
-
-网页自动读取当前电脑 Bambu Studio 最近保存的机型，并匹配 0.12 mm 工艺。也可手选本地机型和工艺。找不到预设时使用通用模式。默认普通层高 0.12 mm，首层 0.20 mm。切换工艺会加载该工艺的层高。确认喷嘴允许的层高范围后再导出。3MF 写入两个层高和耗材分配，不会更改本机预设文件。导出后在切片器中更改层高需要重新生成模型。
-
-右侧九种纹理均有示意图和悬停说明。复杂轮廓发生自交时会降低该轮廓的凸起，必要时保留原截面。导出网格在点击后按需加载。
-
-1. 选择「打开为项目」，检查 Wave 1、Wave 2 对应亮色和暗色。随项目写入两个 Generic PLA 色值及耗材编号。仅导入几何可能重置耗材映射。
-2. 网页默认首层 0.20 mm、普通层 0.12 mm，奇偶层交替。请与切片参数同步并关闭自适应层高。打印机、工艺、冲刷和擦拭塔由切片器管理。
-3. 纹路倾角控制波峰随高度偏移的方向。0° 对应直纹，绒毛会在每层增加扰动。导出按截面保留内孔和实体，只向外加纹理。薄于层高的特征可能丢失。
-4. CLI 可加 --first-height 0.2 --layer-height 0.12 --tilt 0。网页的微凸预设使用 0.24 mm 高度和 1.8 mm 间距。
-
-## 参数速查
-
-| 参数 | 默认 | 说明 |
-|---|---|---|
-| `--layer-height` | 0.2 | 切片层高 mm，必须与 Bambu Studio 一致 |
-| `--layers-per-color` | 1 | 每几层换一次色；1 = 每层换（H2D 双喷头适用），2~4 平衡 AMS 换料时间 |
-| `--wavelength` | 1.6 | 波浪周期 mm；1.2 更细腻，2.0 更粗犷 |
-| `--max-amplitude` | 0.42 | 最大外凸振幅 mm；略大于半个喷嘴直径（0.35~0.50） |
-| `--min-amplitude` | 0.05 | 基底偏移 mm，保证弱色一侧仍有连续细线 |
-| `--mapping` | cylindrical | `cylindrical` 柱面 / `planar` 平面 |
-| `--gamma` | 1.0 | 灰阶校正；0.6~0.9 提亮图案细节，1.1~1.6 加深 |
-| `--tilt` | 0 | 纹路倾角（度） |
-| `--angle-offset` | 0 | 柱面贴图起始角（度），旋转图案在圆柱上的方位 |
-| `--flip-u` / `--flip-v` | off | 贴图水平 / 垂直镜像 |
-
-## 调参经验
-
-- **先打小样**：`--demo-height 8~12` 出一个小样件试印，比改大件省时得多；
-- **换料次数 = 色段数 − 1**，AMS 每次约 1~2 分钟。60 mm 高、每 2 层换色 ≈ 149 次；
-  时间敏感就加大 `--layers-per-color`（纵向灰阶分辨率会变粗）；
-- 图案对比度不够：调 `--gamma`，或直接在图像软件里拉对比度；
-- 圆柱一圈周长尽量是波长的整数倍，接缝处才不会出现错位斑块。
-
-## FAQ
-
-- **必须 AMS 吗？** 不必须。任何能按零件换色的方案都行：AMS、多盘料、双喷头，
-  甚至手动中途换料（小件可行）。
-- **能用彩色图吗？** 可以，自动转灰度；越亮越偏白，越暗越偏黑。
-- **支持哪些模型？** STL / OBJ / 3MF。模型需接近封闭实体；非流形会自动尝试补洞修复，
-  修复失败会明确提示。
-- **打印出来的图案是镜像的？** 用 `--flip-u` / `--flip-v` 或 `--angle-offset` 调整。
-
-## 已知限制
-
-- `planar` 模式下背面与正面共用同一 u 坐标，图案呈镜像。
-
-## 开发
-
-```bash
-python -m unittest discover tests -v     # 14 个单元测试
-python dual_color_wave.py --demo          # 冒烟测试
-```
-
-CI（GitHub Actions）覆盖 Ubuntu / Windows × Python 3.10~3.13。
-
-## English Quickstart
-
-Turn a grayscale image + a watertight 3D model into two STLs that print a
-mixed-color wave surface on any AMS-style printer.
-
-```bash
-pip install -r requirements.txt
-python dual_color_wave.py --demo                              # try it in ~1s
-python dual_color_wave.py --model vase.stl --image photo.png  # real project
-python dual_color_wave.py --gui                               # web UI
-```
-
-Drag both `wave_white.stl` and `wave_black.stl` into Bambu Studio as
-**one multi-part object**, assign white/black filaments, keep the slicing
-layer height identical to `--layer-height` (default 0.2 mm), then slice.
-
-## License & Credits
-
-- Code: [MIT](LICENSE)
-- Technique inspiration: *Surface Palettes* (ACM SIGGRAPH 2025) — sinusoidal
-  dual-color surface blending for FDM printing.
-- Built with [trimesh](https://github.com/mikedh/trimesh),
-  [shapely](https://github.com/shapely/shapely) and
-  [Pillow](https://python-pillow.org).
+代码使用 [MIT 许可证](LICENSE)。

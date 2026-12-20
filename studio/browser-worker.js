@@ -11,7 +11,7 @@ const runtime = (async () => {
   python.FS.mkdir('studio');
   for (const file of ['dual_color_wave.py','studio/__init__.py','studio/sections.py','studio/profiles.py']) {
     const response = await fetch('./' + file);
-    if (!response.ok) throw new Error('无法加载 ' + file);
+    if (!response.ok) throw workerError('无法加载 ' + file, 'Could not load ' + file);
     python.FS.writeFile(file, new Uint8Array(await response.arrayBuffer()));
   }
   python.globals.set('progress', message => postMessage({progress:message}));
@@ -44,7 +44,11 @@ def run_export(fields_json):
 })();
 
 let files = {};
+function workerError(zh, en) {
+  return new Error(self.language === 'en' ? en : zh);
+}
 self.onmessage = async ({data}) => {
+  self.language = data.language;
   const {id, action, payload} = data;
   try {
     const py = await runtime;
@@ -83,9 +87,9 @@ self.onmessage = async ({data}) => {
       }
     } else if (action === 'file') {
       bytes = files[payload.name]?.slice();
-      if (!bytes) throw new Error('请先生成模型');
+      if (!bytes) throw workerError('请先生成模型', 'Generate a model first');
     } else {
-      throw new Error('未知操作');
+      throw workerError('未知操作', 'Unknown operation');
     }
     postMessage({id, bytes, result}, bytes ? [bytes.buffer] : []);
   } catch (error) {

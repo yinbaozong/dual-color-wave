@@ -1,0 +1,75 @@
+# Dual Color Wave
+
+[简体中文](README.md) · [English](README.en.md) · [Open the studio](https://yinbaozong.github.io/dual-color-wave/)
+
+**Project an image onto a vase, sculpture, or other 3D model and print its tones with two filaments.** Each layer uses one filament, alternating between light and dark. The image controls small changes to the outer contours. Viewed from the side, the relative area of the two colors creates the impression of intermediate tones. With ivory and dark blue, for example, the sky can look mostly ivory while trees appear mostly dark blue.
+
+[![Tests](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml/badge.svg)](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+![The studio simulates a pine forest and mountains wrapped around a curved vase.](docs/images/studio-preview.png)
+
+## From the demo to a first print
+
+1. **Open the studio.** A vase and landscape are loaded by default. Use the language button in the header to switch between English and Simplified Chinese. The online version downloads a browser runtime on first use and processes models and images on your device.
+2. **Replace the model and image.** Drop a watertight STL, OBJ, or 3MF and a bitmap such as PNG, JPEG, BMP, or WebP. Color images are converted to grayscale and transparency is treated as white. Try Cylindrical for vessels and Front or Side projection for flatter objects.
+3. **Adjust the layout and texture.** Left drag orbits, right drag pans, and scrolling zooms. Select the four-arrow tool to move the image directly. Adjust offsets, scale, rotation, gamma and contrast. Choose Smooth, Fine Ridge, Fur, Weave, Diamond, Scales, Pearls, Chevron, or Ripples. Each preset has a swatch and a hover description.
+4. **Choose two colors and export.** Color 1 represents the light parts of the image and color 2 represents the dark parts. Select Exported Mesh to inspect the generated geometry, then set up both filaments in your slicer.
+
+## Slicer setup
+
+| Export | How to import | What to check |
+| --- | --- | --- |
+| **Generic 3MF + two STLs** | Use your printer's slicer preset. This option works with the generic workflow for Creality and other brands. If the slicer drops the 3MF color assignments, import both STLs together as two parts of one object and assign the filaments individually. | Set both layer heights manually. Preserve the scale, orientation, and relative position of the parts. |
+| **Bambu Studio project** | Open as a project and verify light filament 1 and dark filament 2. | Verify the printer and process settings in the slicer. The local Windows studio can read saved Bambu Studio presets. Recheck both layer heights after changing the process preset. |
+
+The default is **0.12 mm regular layers and a 0.20 mm first layer**. Match these in the slicer, disable adaptive layers, and place the base on the build plate. Supported heights depend on your nozzle. If you change a height, export again so the slice planes stay aligned with the color boundaries.
+
+Slice a small sample first. Inspect the filament preview for thin walls, overhangs, and the number of switches. Alternating layers can increase print time and purge waste. Your printer and slicer need a way to switch materials, such as an automatic filament feeder or dual extrusion.
+
+## How the algorithm works
+
+1. **Compute horizontal cross sections.** A Z-range index narrows each cut to the triangles that cross it. The resulting segments form closed polygons that retain the holes and solid areas of the original section.
+2. **Project and sample the image.** Exterior contours are resampled at even arc-length intervals. Cylindrical projection uses angle and height. Planar projection uses X or Y and height. Image orientation, inversion, gamma, and contrast yield the adjusted grayscale value $g$.
+3. **Modulate the contour.** The light bands use $g$ as their relief weight, and the dark bands use $1-g$. Fine Ridge uses a sinusoid with a half-cycle offset between the two colors. Other presets modulate the wave with height. Weave, for example, shifts the peaks from side to side. Grayscale controls the magnitude, while spacing and tilt control the pattern. The contour moves along the outward normal. The program reduces the offset if the contour self-intersects.
+4. **Group and export the geometry.** Each section is triangulated and extruded between its layer boundaries. Bands of the same color become one part. The two parts are packaged as a 3MF and can also be downloaded separately as STL files. The slicer generates the final toolpaths and filament changes.
+
+The apparent blend comes from the changing proportion of each color visible from the side. Viewing angle, filament, nozzle, and line width affect the result. Blend Preview is a simulation. Exported Mesh and sliced previews show the generated geometry and toolpaths. Features smaller than a layer can disappear, and planar projections affect both sides of the model. Fur uses staggered peaks and ordinary planar slicing.
+
+### Common adjustments
+
+| Setting | Effect |
+| --- | --- |
+| Relief height | Larger offsets can make the texture and tonal differences stronger. They can also produce overhangs or rough edges. |
+| Texture spacing and tilt | Set the density and direction. Fine Ridge starts with 1.8 mm spacing and 0.24 mm relief. |
+| Gamma and contrast | Gamma below 1 lightens midtones, above 1 darkens them. High contrast can clip subtle tones. |
+| First and regular layer heights | These define the Z boundaries of the generated geometry. Match them in the slicer. |
+
+## Local use and development
+
+Requires Python 3.10 or later. On Windows, you can double-click [启动UI.bat](启动UI.bat) after installing dependencies.
+
+```bash
+git clone https://github.com/yinbaozong/dual-color-wave.git
+cd dual-color-wave
+python -m pip install -r requirements.txt
+python wave_gui.py
+
+# Generate an example with the same heights as the web studio.
+python dual_color_wave.py --demo --first-height 0.20 --layer-height 0.12
+python dual_color_wave.py --help
+python -m unittest discover tests -v
+
+# Build and serve the static site.
+python scripts/build_pages.py _site
+python -m http.server --directory _site
+```
+
+[dual_color_wave.py](dual_color_wave.py) and [studio/sections.py](studio/sections.py) contain the geometry code. The online studio runs the same algorithm with Pyodide in a Web Worker. The CLI also supports `--layers-per-color` to group several layers into each color band, reducing the number of switches and widening the vertical color bands.
+
+## References and related tools
+
+- Tim Reiner, Nathan Carr, Radomír Měch, Ondřej Šťava, Carsten Dachsbacher, and Gavin Miller. *Dual-Color Mixing for Fused Deposition Modeling Printers*. Computer Graphics Forum / Eurographics 2014. The paper combines alternating materials with small geometric offsets and describes cross-layer projection and relaxation. This project borrows the geometric mixing idea and uses its own sectioning and image-sampling pipeline. [Paper PDF](https://cg.ivd.kit.edu/publications/2014/DCM/DualColorMixing.pdf)
+- Tim Kuipers, Willemijn Elkhuizen, Jouke Verlinden, and Eugeni Doubrovski. *Hatching for 3D Prints: Line-Based Halftoning for Dual Extrusion Fused Deposition Modeling*. Computers & Graphics 74, 2018. It discusses alternating filament layers and varying the apparent line width with contour offsets. [Paper DOI](https://doi.org/10.1016/j.cag.2018.04.006)
+- *Prusa ColorMix Shading* is a related open-source tool that uses virtual lights to calculate shading for the Prusa ColorMix workflow. In Dual Color Wave, the imported image drives the outer geometry and the visible proportions of the two colors. [Project repository](https://github.com/prusa3d/ColorMix-Shading)
+
+Released under the [MIT license](LICENSE).
