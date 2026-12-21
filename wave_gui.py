@@ -288,6 +288,9 @@ def launch(open_browser: bool = True, port: int = 8765) -> None:
 
 
 if __name__ == "__main__":
+    # Redirected Windows output can default to a legacy code page.
+    if hasattr(sys.stdout, "reconfigure") and not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8")
     import argparse
     ap = argparse.ArgumentParser(description="双色波浪混色工具的本地 UI 界面")
     ap.add_argument("--port", type=int, default=8765, help="监听端口，默认 8765")

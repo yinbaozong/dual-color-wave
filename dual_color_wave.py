@@ -728,4 +728,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    # Redirected Windows output can default to a legacy code page.
+    if hasattr(sys.stdout, "reconfigure") and not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8")
     raise SystemExit(main())
