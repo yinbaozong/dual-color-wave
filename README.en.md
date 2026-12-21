@@ -22,11 +22,28 @@
 | **Generic 3MF + two STLs** | Use your printer's slicer preset. This option works with the generic workflow for Creality and other brands. If the slicer drops the 3MF color assignments, import both STLs together as two parts of one object and assign the filaments individually. | Set both layer heights manually. Preserve the scale, orientation, and relative position of the parts. |
 | **Bambu Studio project** | Open as a project and verify light filament 1 and dark filament 2. | Verify the printer and process settings in the slicer. The local Windows studio can read saved Bambu Studio presets. Recheck both layer heights after changing the process preset. |
 
-Bambu Studio projects default to the Arachne variable-width wall generator. You can select Classic in the export settings. For generic exports, choose the wall generator in your slicer.
+Bambu Studio projects omit the wall generator by default. Select Classic or Arachne to override it. Generic exports leave printer, nozzle and process settings to your slicer.
 
 The default is **0.12 mm regular layers and a 0.20 mm first layer**. Match these in the slicer, disable adaptive layers, and place the base on the build plate. Supported heights depend on your nozzle. If you change a height, export again so the slice planes stay aligned with the color boundaries.
 
 Slice a small sample first. Inspect the filament preview for thin walls, overhangs, and the number of switches. Alternating layers can increase print time and purge waste. Your printer and slicer need a way to switch materials, such as an automatic filament feeder or dual extrusion.
+
+## Seams, nozzles and short paths
+
+**Place one image or repeat it.** Single centers the image facing the camera and fades the margins to white. Invert also reverses the background. Tile rounds to a whole number of copies per turn, so 32% horizontal scale gives three copies. It blends the outer 7% at each edge, including the last join. Very different edges can ghost. Use Single for portraits or lettering. Original tiling retains the previous repeat behavior. The slicer controls the separate Z seam.
+
+**Match your physical nozzle.** Selecting 0.2, 0.4, 0.6 or 0.8 mm rescales relief and pitch and resets the suggested layer heights. Fine-tune after selection. Bambu projects include the diameter. The local studio looks for a matching printer variant. Check hardware, line widths and process before slicing.
+
+The starting values below assume a **0.4 mm nozzle**. The detail view uses a grayscale ramp on a straight wall. The dashed line in the cross section marks the original wall. The peak measurement describes sample geometry. Actual sag depends on speed, material and cooling.
+
+| Preset | Relief (mm) | Pitch (mm) | Roundness | Droop | Smoothing |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fine Ridge | 0.32 | 2.8 | 70% | — | 45% |
+| Fur / Apply thin cup settings | 0.52 | 4.8 | 70% | 35% | 65% |
+| Wide weave | 0.72 | 6.0 | 95% | — | 65% |
+| Long tufts | 0.96 | 5.6 | 90% | 90% | 55% |
+
+**Inspect the sliced paths by feature type.** For sharp turns along a continuous wall, increase pitch or smoothing. A circular Gaussian filter smooths the added relief relative to nozzle diameter, softening fine details. Isolated strokes between walls can be gap fill, solid infill or floating shells. For thin vessels use Apply thin cup settings in Bambu mode to select Arachne and the Fur recipe. Try two wall loops in the slicer. Filter tiny gap fills sets a threshold of twice the nozzle diameter for gap fill only. It may leave voids. Leave it off for sealed or load-bearing parts. Print a small test before using deep relief.
 
 ## How the algorithm works
 
@@ -37,13 +54,17 @@ Slice a small sample first. Inspect the filament preview for thin walls, overhan
 
 The apparent blend comes from the changing proportion of each color visible from the side. Viewing angle, filament, nozzle, and line width affect the result. Blend Preview is a simulation. Exported Mesh and sliced previews show the generated geometry and toolpaths. Features smaller than a layer can disappear, and planar projections affect both sides of the model. Fur uses staggered peaks and ordinary planar slicing.
 
+### Interleave pairs
+
+Inspired by [section 3.1 of Reiner et al.](https://cg.ivd.kit.edu/publications/2014/DCM/DualColorMixing.pdf#page=3), this option reverses phase after every light/dark pair. The base phases repeat as 0, π, π, 0. Filament on a projecting layer may sag and obscure some of the recessed color below. Contours stay closed and the nozzle follows planar layers. This implementation uses angular placement on complex surfaces and does not reproduce the paper’s cross-layer relaxation algorithm.
+
 ### Common adjustments
 
 | Setting | Effect |
 | --- | --- |
 | Relief height | Larger offsets can make the texture and tonal differences stronger. They can also produce overhangs or rough edges. |
 | Peak roundness and fur droop | Roundness broadens peaks. Droop tapers the fur tufts downward across layers. Both can be adjusted independently of spacing and relief height. |
-| Texture spacing and tilt | Set the density and direction. Fine Ridge starts with 1.8 mm spacing and 0.24 mm relief. |
+| Texture spacing and tilt | Set the density and direction. Fine Ridge starts with 2.8 mm spacing and 0.32 mm relief. |
 | Gamma and contrast | Gamma below 1 lightens midtones, above 1 darkens them. High contrast can clip subtle tones. |
 | First and regular layer heights | These define the Z boundaries of the generated geometry. Match them in the slicer. |
 

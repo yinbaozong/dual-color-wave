@@ -24,7 +24,7 @@ STL（wave_white.stl / wave_black.stl）。侧面按层交替挤出两种颜色�
 
 from __future__ import annotations
 
-from studio.sections import Sections, texture_wave
+from studio.sections import Sections, texture_wave, smooth_relief, phase_flip
 from studio import grayscale, write_project
 import argparse
 import json
@@ -50,7 +50,10 @@ DEFAULT_PARAMS = {
     "demo_height": 20.0,
     "layer_height": 0.2,
     "layers_per_color": 1,
-    "first_height": None, "contrast": 1.0, "tilt": 0., "texture": "micro", "machine": "", "process": "", "fuzz": 0., "roundness": .7, "droop": .35, "wall_generator": "arachne",
+    "first_height": None, "contrast": 1.0, "tilt": 0., "texture": "micro",
+    "machine": "", "process": "", "fuzz": 0., "roundness": .7, "droop": .35,
+    "wall_generator": "inherit",
+    "wrap_mode": "single", "interlace": False, "nozzle": .4, "smoothing": .45, "gap_filter": False,
     "wavelength": 1.6,
     "max_amplitude": 0.42,
     "min_amplitude": 0.05,
@@ -195,7 +198,8 @@ def polygons_from_path2d(planar) -> list:
 def sample_texture(tex: np.ndarray, pts3d: np.ndarray, bounds: np.ndarray,
                    mapping: str, angle_offset_deg: float = 0.0,
                    planar_axis: str = "x", flip_u: bool = False,
-                   flip_v: bool = False, scale_u=1., scale_v=1., offset_v=0., rotation=0.) -> np.ndarray:
+                   flip_v: bool = False, scale_u=1., scale_v=1., offset_v=0., rotation=0.,
+                   wrap_mode="legacy") -> np.ndarray:
     """把 3D 顶点映射到灰度图，返回每点的灰度 I in [0,1]。"""
     h, w = tex.shape
     xyz = np.asarray(pts3d, dtype=np.float64)
@@ -217,22 +221,54 @@ def sample_texture(tex: np.ndarray, pts3d: np.ndarray, bounds: np.ndarray,
     if mapping == "planar":
         u += angle_offset_deg / 360
     a = math.radians(rotation)
-    x, y = u - .5, v - .5 - offset_v
-    u = .5 + (x*np.cos(a) - y*np.sin(a))/scale_u
-    v = .5 + (x*np.sin(a) + y*np.cos(a))/scale_v
-    outside = (v < 0) | (v > 1)
-    if mapping == "planar":
-        outside |= (u < 0) | (u > 1)
+    y = v - .5 - offset_v
+    cylinder = mapping != "planar"
+    tiled = cylinder and wrap_mode == "blend"
+    single = cylinder and wrap_mode == "single"
+    # Align the middle of the image with the initial camera (-Y).
+    # Round the number of copies before rotation so the last tile closes.
+    if single or tiled:
+        count = max(1, math.floor(1 / scale_u + .5)) if tiled else 1
+        x = ((u + .25)*count + .5) % 1 - .5
     else:
-        u %= 1
-    if flip_u:
-        u = 1.0 - u
-    if flip_v:
-        v = 1.0 - v
+        x = u - .5
+    width = 1. if tiled else scale_u
 
-    px = np.clip((u * w).astype(np.int64), 0, w - 1)
-    py = np.clip((v * h).astype(np.int64), 0, h - 1)
-    return np.where(outside, 1., tex[py, px]).astype(np.float64)
+    def read(dx):
+        tx = .5 + (dx*np.cos(a) - y*np.sin(a))/width
+        ty = .5 + (dx*np.sin(a) + y*np.cos(a))/scale_v
+        if cylinder and wrap_mode == "legacy":
+            tx %= 1
+        if flip_u:
+            tx = 1 - tx
+        if flip_v:
+            ty = 1 - ty
+        px = np.clip(tx*w - .5, 0, w-1)
+        py = np.clip(ty*h - .5, 0, h-1)
+        ix, iy = px.astype(int), py.astype(int)
+        jx, jy = np.minimum(ix+1, w-1), np.minimum(iy+1, h-1)
+        fx, fy = px-ix, py-iy
+        top = tex[iy, ix]*(1-fx) + tex[iy, jx]*fx
+        bottom = tex[jy, ix]*(1-fx) + tex[jy, jx]*fx
+        gray = top*(1-fy) + bottom*fy
+        if single or tiled:
+            edge = .5 - np.maximum(abs(tx-.5), abs(ty-.5))
+            if single:
+                edge = np.minimum(edge, .5-abs(dx))
+            else:
+                edge = .5 - abs(ty-.5)
+            return 1 + (gray-1)*smoothstep(edge/.025)
+        return np.where((ty < 0) | (ty > 1) | (tx < 0) | (tx > 1), 1., gray)
+
+    def smoothstep(t):
+        t = np.clip(t, 0., 1.)
+        return t*t*(3-2*t)
+
+    gray = read(x)
+    if tiled:
+        mix = .5*smoothstep((abs(x)-.43)/.07)
+        gray += mix*(read(-x)-gray)
+    return gray
 
 
 # ---------------------------------------------------------------- 网格构建
@@ -325,6 +361,11 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
     a_max = float(p["max_amplitude"])
     a_min = float(p["min_amplitude"])
     step = float(p["sample_step"])
+    nozzle = float(p["nozzle"])
+    if not .1 <= nozzle <= 2 or not 0 <= p["smoothing"] <= 1:
+        raise ValueError("Invalid nozzle diameter or smoothing")
+    if p["wrap_mode"] not in ("single", "blend", "legacy") or min(p["scale_u"], p["scale_v"]) <= 0:
+        raise ValueError("Invalid image mapping")
     tilt = math.tan(math.radians(p["tilt"]))
     cycles = max(1, round(math.pi * np.mean(mesh.extents[:2]) / lam))
 
@@ -352,7 +393,7 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
             skipped += 1
             continue
         is_white = (b % 2 == 0)
-        phase = (0. if is_white else math.pi) - math.tau * zc * tilt / lam
+        phase = math.pi * phase_flip(b, p["interlace"]) - math.tau * zc * tilt / lam
         for poly in polys:
             if poly.is_empty or poly.area < 1e-6:
                 continue
@@ -370,7 +411,7 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
                 tex, pts3d, bounds, str(p["mapping"]),
                 float(p["angle_offset"]), str(p["planar_axis"]),
                 bool(p["flip_u"]), bool(p["flip_v"]), p["scale_u"], p["scale_v"],
-                p["offset_v"], p["rotation"],
+                p["offset_v"], p["rotation"], p["wrap_mode"],
             )
             if p["invert"]:
                 I = 1 - I
@@ -382,6 +423,7 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
             wave = texture_wave(p["texture"], pattern+phase, angle, zc, lam, p["fuzz"],
                                 np.clip(p["roundness"], 0., 1.), np.clip(p["droop"], 0., 1.))
             disp = a_min + (a_max-a_min)*weight*(.22+.78*wave)
+            disp = smooth_relief(disp, perimeter, nozzle, p["smoothing"])
             holes = [np.asarray(ring.coords) for ring in poly.interiors]
             # Damp protrusions at concave corners before triangulation.
             outer = pts_xy + normals*disp[:, None]
@@ -397,7 +439,7 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
                 else:
                     shape = poly
                     disp *= 0
-            shape = shape.simplify(.023, preserve_topology=True)
+            shape = shape.simplify(.023 + .055*nozzle*p["smoothing"], preserve_topology=True)
             outer = np.asarray(shape.exterior.coords)
             holes = [np.asarray(ring.coords) for ring in shape.interiors]
             seg = layer_mesh(outer, holes, z0, z1)
@@ -624,7 +666,14 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--tilt", type=float, default=0., help="纹路倾角（度）")
     ap.add_argument("--roundness", type=float, default=.7, help="峰形圆润度，0 到 1")
     ap.add_argument("--droop", type=float, default=.35, help="绒毛下垂感，0 到 1")
-    ap.add_argument("--wall-generator", choices=["arachne", "classic"], default="arachne")
+    ap.add_argument("--wall-generator", choices=["inherit", "arachne", "classic"], default="inherit")
+    ap.add_argument("--texture", choices=["smooth","micro","fur","braid","diamond","scale","pearl","chevron","ripple"], default="micro")
+    ap.add_argument("--scale-u", type=float, default=1.)
+    ap.add_argument("--wrap-mode", choices=["single", "blend", "legacy"], default="single")
+    ap.add_argument("--interlace", action="store_true", help="每两层反转波峰位置")
+    ap.add_argument("--nozzle", type=float, default=.4)
+    ap.add_argument("--smoothing", type=float, default=.45)
+    ap.add_argument("--gap-filter", action="store_true", help="过滤微小间隙填充，仅 Bambu 工程")
     ap.add_argument("--fuzz", type=float, default=0., help="绒毛扰动 0 到 1")
     ap.add_argument("--no-preview", action="store_true", help="不生成波形预览图")
     ap.add_argument("--demo", action="store_true", help="等价于省略 --model/--image，直接跑测试用例")
@@ -663,6 +712,9 @@ def main(argv=None) -> int:
         "flip_v": args.flip_v,
         "tilt": args.tilt, "fuzz": args.fuzz, "roundness": args.roundness,
         "droop": args.droop, "wall_generator": args.wall_generator,
+        "texture": args.texture, "scale_u": args.scale_u,
+        "wrap_mode": args.wrap_mode, "interlace": args.interlace, "nozzle": args.nozzle,
+        "smoothing": args.smoothing, "gap_filter": args.gap_filter,
         "preview": not args.no_preview,
     }
     try:

@@ -21,9 +21,16 @@
 <label for="format">导出格式</label>
 <select id="format"><option value="generic">通用 3MF + 双色 STL</option><option value="bambu">Bambu Studio 工程</option></select>
 <small id="formatHelp"></small>
+<label for="nozzle">喷嘴直径</label>
+<select id="nozzle"><option value="0.2">0.2 mm</option><option value="0.4" selected>0.4 mm</option><option value="0.6">0.6 mm</option><option value="0.8">0.8 mm</option></select>
+<small id="nozzleHelp">切换喷嘴会重设纹理尺寸和建议层高，请与实际喷嘴核对。</small>
 <div id="wallSettings" hidden>
 <label for="wall_generator">墙生成器</label>
-<select id="wall_generator"><option value="arachne">Arachne · 可变线宽</option><option value="classic">Classic · 固定线宽</option></select>
+<select id="wall_generator"><option value="inherit">沿用切片工艺</option><option value="arachne">Arachne · 可变线宽</option><option value="classic">Classic · 固定线宽</option></select>
+<button id="thinWall" type="button">应用薄壁杯参数</button>
+<small id="wallNote"></small>
+<label class="option"><input type="checkbox" id="gap_filter">过滤微小间隙填充</label>
+<small id="gapNote"></small>
 </div>
 <select id="machine" aria-label="打印机"></select><select id="process" aria-label="工艺"></select>
 <div id="print"></div><small id="changes"></small></section>
@@ -40,17 +47,27 @@
 <aside id="properties">
 <section><h3 data-i="adjust">贴图设置<button id="reset" title="重置贴图" data-i="reset"></button></h3>
 <div class="tabs" id="mapping"><button class="on">柱面环绕</button><button>正面投影</button><button>侧面投影</button></div>
+<div id="wrapOptions">
+<select id="wrap_mode" aria-label="环绕方式"><option value="single">单张居中 · 留白</option><option value="blend">整圈平铺 · 柔化接缝</option><option value="legacy">原始平铺</option></select>
+<small id="wrapNote"></small></div>
 <div id="uv"></div>
 <div class="row"><label><input type="checkbox" id="flip_u">水平翻转</label><label><input type="checkbox" id="flip_v">垂直翻转</label></div>
 </section>
 <section><h3 data-i="wave">表面纹理</h3>
 <div id="style"></div><small id="styleHelp"></small>
+<div class="recipes"><button id="wide" type="button">宽波编织</button><button id="tuft" type="button">长绒下垂</button></div>
+<label class="option"><input type="checkbox" id="interlace">交错遮色</label>
+<figure id="swatch" tabindex="0">
+<div><b>纹理放大示意</b><span id="swatchScale"></span></div>
+<canvas width="600" height="216" id="sample"></canvas>
+<figcaption id="sampleCaption"></figcaption></figure>
 <button id="lightRelief" type="button">降低切片负担</button>
 <div id="surface"></div><small id="caution"></small></section>
 </aside></main>
 <dialog><button data-i="close" title="关闭" aria-label="关闭" onclick="this.parentNode.close()"></button><h2>从贴图到打印</h2>
 <p>点击或拖放替换模型和图片。支持 STL、OBJ、3MF 几何，以及 PNG、JPEG、BMP、WebP 等位图。透明背景按白色处理。</p>
-<p>用左键转动视角，点击底部十字箭头后可直接拖动图案。柱面贴图沿周向平铺，正面和侧面投影会穿透两侧。</p>
+<p>用左键转动视角，点击底部十字箭头后可直接拖动图案。柱面贴图可选单张或平铺，正面和侧面投影会穿透两侧。</p>
 <p>混色预览模拟视觉效果。导出后切换到「导出网格」检查实际起伏。按原模型截面保留内孔、底部和实心区，只在外侧加纹理。绒毛通过每层错开的短波峰模拟。</p>
+<p>单张模式适合标志和人像。平铺时按整圈取整数份，在接缝处混合两端。交错遮色每两层把波峰移半个周期，保持每层一种颜色。放大示意以直壁为例，不预测熔丝实际下垂。</p>
 <p>在 Bambu Studio 中选择「打开为项目」，核对耗材 1 / 2 与 AMS 映射。关闭自适应层高。使用与这里一致的首层和普通层高，先切片检查悬空、薄壁及换色次数。</p><p><a id="documentation" href="https://github.com/yinbaozong/dual-color-wave" target="_blank" rel="noopener">项目文档</a></p></dialog>
 <script type="module" src="./app.js"></script></html>

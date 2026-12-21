@@ -45,7 +45,7 @@ def profiles():
             def limit(key, default):
                 v = m.get(key) or default
                 return float(v[0] if isinstance(v,list) else v)
-            available[name] = dict(nozzle=nozzle, processes=choices,
+            available[name] = dict(nozzle=nozzle, model=m["printer_model"], processes=choices,
                                    min=limit("min_layer_height",nozzle*.2),
                                    max=limit("max_layer_height",nozzle*.75))
     return available, machines, processes
@@ -58,15 +58,26 @@ def catalog():
 
 def settings(params):
     machine, process = params.get("machine"), params.get("process")
-    wall_generator = params.get("wall_generator", "arachne")
-    if wall_generator not in {"arachne", "classic"}:
+    wall_generator = params.get("wall_generator", "inherit")
+    if wall_generator not in {"inherit", "arachne", "classic"}:
         raise ValueError("Unknown wall generator")
-    result = {"wall_generator":wall_generator, "name":"project_settings","from":"project","version":"02.00.02.01",
-              "filament_map":["1","1"],"different_settings_to_system":["layer_height;initial_layer_print_height;wall_generator","","",""]}
+    result = {"name":"project_settings","from":"project","version":"02.00.02.01",
+              "filament_map":["1","1"],"different_settings_to_system":["layer_height;initial_layer_print_height","","",""]}
+    if wall_generator != "inherit":
+        result["wall_generator"] = wall_generator
+        result["different_settings_to_system"][0] += ";wall_generator"
+    nozzle = float(params.get("nozzle", .4))
+    if params.get("gap_filter"):
+        result["filter_out_gap_fill"] = str(round(2 * nozzle, 3))
+        result["different_settings_to_system"][0] += ";filter_out_gap_fill"
+    if not machine and "nozzle" in params:
+        result["nozzle_diameter"] = [str(nozzle)]
     if machine:
         choices, machines, processes = profiles()
         if machine not in choices or process not in choices[machine]["processes"]:
             raise ValueError("打印机和工艺不匹配，请重新选择")
+        if "nozzle" in params and choices[machine]["nozzle"] != nozzle:
+            raise ValueError("喷嘴与打印机预设不匹配，请重新选择")
         m = machines[machine]
         proc = processes[process]
         result.update(printer_settings_id=machine, print_settings_id=process)

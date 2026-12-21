@@ -84,6 +84,36 @@ class TestTexture(unittest.TestCase):
         self.assertAlmostEqual(float(got[0]), 1.0, places=5)
 
 
+    def test_single_decal_has_one_center_and_white_margins(self):
+        pts = np.vstack([self._pts(a, 5.) for a in [-math.pi/2, 0., math.pi/2, math.pi]])
+        gray = dcw.sample_texture(np.zeros_like(self.tex), pts, self.bounds, "cylindrical",
+                                  scale_u=.25, wrap_mode="single")
+        np.testing.assert_allclose(gray, [0., 1., 1., 1.])
+
+    def test_blend_closes_each_tile_and_full_turn(self):
+        for rotation in [0, 23]:
+            def sample(angle):
+                return dcw.sample_texture(self.tex, self._pts(angle,5), self.bounds, "cylindrical",
+                                          scale_u=.32, rotation=rotation, wrap_mode="blend")[0]
+            for k in range(3):
+                seam = -math.pi/2 + math.tau*(k+.5)/3
+                self.assertAlmostEqual(sample(seam-1e-6), sample(seam+1e-6), places=5)
+                self.assertAlmostEqual(sample(seam), .5, places=5)
+            self.assertAlmostEqual(sample(.123), sample(.123+math.tau/3), places=6)
+
+    def test_interlacing_and_circular_smoothing(self):
+        self.assertEqual([dcw.phase_flip(i, True) for i in range(8)], [0,1,1,0]*2)
+        self.assertEqual([dcw.phase_flip(i, False) for i in range(8)], [0,1]*4)
+        peak = np.zeros(48)
+        peak[0] = 1
+        a = dcw.smooth_relief(peak, 9.6, .4, .6)
+        b = dcw.smooth_relief(peak, 9.6, .8, .6)
+        self.assertAlmostEqual(a[1], a[-1])
+        self.assertAlmostEqual(a.sum(), 1.)
+        self.assertLess(b.max(), a.max())
+        np.testing.assert_equal(dcw.smooth_relief(peak, 9.6, .8, 0), peak)
+
+
 class TestGenerate(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="dcw_test_")
@@ -160,8 +190,8 @@ class TestGenerate(unittest.TestCase):
             config = json.loads(archive.read("Metadata/project_settings.config"))
             self.assertEqual(config["filament_colour"], ["#ffaa00", "#163F49"])
             self.assertEqual(config["filament_is_support"], ["0", "0"])
-            self.assertEqual(config["wall_generator"], "arachne")
-            self.assertIn("wall_generator", config["different_settings_to_system"][0])
+            self.assertNotIn("wall_generator", config)
+            self.assertNotIn("wall_generator", config["different_settings_to_system"][0])
             self.assertNotIn("enable_prime_tower", config)
             self.assertNotIn("printer_model", config)
             self.assertEqual(float(config["layer_height"]), .4)
@@ -184,6 +214,22 @@ class TestGenerate(unittest.TestCase):
             config = json.loads(archive.read("Metadata/project_settings.config"))
             self.assertEqual(config["layer_height"], "0.12")
             self.assertEqual(config["initial_layer_print_height"], "0.2")
+
+    def test_nozzle_and_optional_wall_controls(self):
+        import json
+        from zipfile import ZipFile
+        for mode in ["arachne", "classic"]:
+            info = self._run(demo_height=2., texture="fur", fuzz=1., interlace=True,
+                             nozzle=.6, gap_filter=True, wall_generator=mode, preview=False)
+            with ZipFile(info["project"]) as archive:
+                cfg = json.loads(archive.read("Metadata/project_settings.config"))
+            self.assertEqual(cfg["nozzle_diameter"], ["0.6"])
+            self.assertEqual(cfg["wall_generator"], mode)
+            self.assertEqual(cfg["filter_out_gap_fill"], "1.2")
+            self.assertTrue(all(m["watertight"] for m in info["outputs"].values()))
+        generic = self._run(demo_height=2., format="generic", nozzle=.8, gap_filter=True)
+        with ZipFile(generic["project"]) as archive:
+            self.assertNotIn("Metadata/project_settings.config", archive.namelist())
 
     def test_bad_gamma_raises(self):
         with self.assertRaises(ValueError):

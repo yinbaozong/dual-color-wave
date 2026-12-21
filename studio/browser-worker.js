@@ -31,12 +31,13 @@ from dual_color_wave import generate
 
 def run_export(fields_json):
     fields = json.loads(fields_json)
-    names = ("first_height","layer_height","angle_offset","offset_v","scale_u","scale_v",
+    names = ("nozzle","smoothing","first_height","layer_height","angle_offset","offset_v","scale_u","scale_v",
              "rotation","gamma","contrast","max_amplitude","wavelength","tilt","fuzz","roundness","droop","min_amplitude")
     params = {key:float(fields[key]) for key in names if key in fields}
     params.update({key:fields[key] for key in ("mapping","planar_axis","color1","color2","texture","format")})
-    params.update({key:key in fields for key in ("flip_u","flip_v","invert")})
-    params["wall_generator"] = fields.get("wall_generator", "arachne")
+    params.update({key:key in fields for key in ("flip_u","flip_v","invert","gap_filter","interlace")})
+    params["wall_generator"] = fields.get("wall_generator", "inherit")
+    params["wrap_mode"] = fields.get("wrap_mode", "single")
     params.update(model="input.stl", image="input.png", output="result", preview=False)
     with contextlib.redirect_stdout(io.StringIO()):
         return json.dumps(generate(params, log=progress))

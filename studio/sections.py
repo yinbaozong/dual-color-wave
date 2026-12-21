@@ -69,3 +69,20 @@ def texture_wave(kind, pattern, angle, z, wavelength, fuzz, roundness=0., droop=
         envelope = .5+.5*np.cos(np.pi*distance)
         ridge *= 1-.65*droop*(1-envelope)
     return ridge
+
+
+def phase_flip(block, interlace):
+    """Optional half-cycle reversal after each light/dark pair (0,1,1,0)."""
+    return (block % 2) ^ ((block // 2) % 2 if interlace else 0)
+
+
+def smooth_relief(displacement, perimeter, nozzle, strength):
+    """Low-pass only the added relief, wrapping across the contour origin."""
+    if not strength:
+        return displacement
+    from scipy.ndimage import gaussian_filter1d
+    sigma = nozzle * strength * len(displacement) / perimeter
+    # Beyond two standard deviations per circumference the ring is flat.
+    if sigma > 2*len(displacement):
+        return np.full_like(displacement, displacement.mean())
+    return gaussian_filter1d(displacement, sigma, mode="wrap", truncate=3)

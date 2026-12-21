@@ -94,11 +94,11 @@ def _parse_multipart(handler):
 
 def _coerce(fields):
     p = dict(DEFAULT_PARAMS)
-    floats = ["demo_radius", "demo_height", "layer_height", "wavelength",
+    floats = ["nozzle", "smoothing", "demo_radius", "demo_height", "layer_height", "wavelength",
               "max_amplitude", "min_amplitude", "sample_step",
               "angle_offset", "tilt", "fuzz", "roundness", "droop", "gamma", "first_height", "contrast", "scale_u", "scale_v", "rotation", "offset_v"]
     ints = ["layers_per_color"]
-    strs = ["wall_generator", "format", "machine", "process", "texture", "color1", "color2", "mapping", "planar_axis"]
+    strs = ["wrap_mode", "wall_generator", "format", "machine", "process", "texture", "color1", "color2", "mapping", "planar_axis"]
     for k in floats:
         if k in fields and fields[k] != "":
             p[k] = float(fields[k])
@@ -108,6 +108,8 @@ def _coerce(fields):
     for k in strs:
         if k in fields:
             p[k] = fields[k].strip() or None
+    p["gap_filter"] = "gap_filter" in fields
+    p["interlace"] = "interlace" in fields
     p["invert"] = "invert" in fields
     p["flip_u"] = "flip_u" in fields
     p["flip_v"] = "flip_v" in fields
@@ -155,7 +157,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         name = "index.html" if u.path == "/" else u.path[1:]
-        if name in {"index.html", "style.css", "app.js", "language.js", "three.module.min.js", "STLLoader.js", "OrbitControls.js"}:
+        if name in {"index.html", "style.css", "app.js", "swatch.js", "language.js", "three.module.min.js", "STLLoader.js", "OrbitControls.js"}:
             mime = "text/javascript" if name.endswith(".js") else mimetypes.guess_type(name)[0]
             self._send(200, (ROOT/name).read_bytes(), mime + "; charset=utf-8")
             return

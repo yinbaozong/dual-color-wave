@@ -1,3 +1,4 @@
+import {paintSwatch} from './swatch.js'
 import * as T from 'three'
 import {bindLanguage, language, tr} from './language.js'
 import {OrbitControls} from './OrbitControls.js'
@@ -20,7 +21,7 @@ wave:'M2 7q5-5 10 0t10 0M2 12q5-5 10 0t10 0M2 17q5-5 10 0t10 0'}
 for(const el of document.querySelectorAll('[data-i]'))el.insertAdjacentHTML('afterbegin','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="'+icons[el.dataset.i]+'"/></svg>')
 const fields={
 uv:[['angle_offset','水平位置',-180,180,1,0,'°'],['offset_v','垂直位置',-1,1,.01,0,'%'],['scale_u','横向缩放',.1,3,.01,1,'%'],['scale_v','纵向缩放',.1,3,.01,1,'%'],['rotation','图案旋转',-180,180,1,0,'°'],['gamma','灰度校正',.2,3,.05,1,''],['contrast','图案对比度',.5,2,.05,1.2,'']],
-surface:[['max_amplitude','凸起高度',.01,1.2,.01,.24,' mm'],['wavelength','纹路间距',.8,15,.1,1.8,' mm'],['tilt','纹路倾角',-80,80,1,0,'°'],['roundness','峰形圆润度',0,1,.05,.7,'%'],['droop','绒毛下垂感',0,1,.05,.35,'%']],
+surface:[['max_amplitude','凸起高度',.01,2,.01,.32,' mm'],['wavelength','纹路间距',.8,20,.1,2.8,' mm'],['tilt','纹路倾角',-80,80,1,0,'°'],['roundness','峰形圆润度',0,1,.05,.7,'%'],['droop','绒毛下垂感',0,1,.05,.35,'%'],['smoothing','轮廓平滑',0,1,.05,.45,'%']],
 print:[['first_height','首层高度 (mm)',.06,.4,.01,.2],['layer_height','普通层高 (mm)',.06,.4,.01,.12]]}
 let fuzz=0
 for(const [group,list] of Object.entries(fields))for(const [id,name,min,max,step,value] of list){
@@ -29,14 +30,14 @@ for(const [group,list] of Object.entries(fields))for(const [id,name,min,max,step
 }
 const surfaces=[
  ['smooth','平滑',.04,2,'低起伏，保留细腻的明暗过渡。'],
- ['micro','微凸',.24,1.8,'细密直纹，适合照片和浅浮雕。'],
- ['fur','绒毛',.36,1.5,'逐层错开短波峰，形成细碎的绒毛感。'],
- ['braid','编织',.28,3,'波峰左右摆动，形成连续交织的弧线。'],
+ ['micro','微凸',.32,2.8,'细密直纹，适合照片和浅浮雕。'],
+ ['fur','绒毛',.52,4.8,'逐层错开短波峰，形成细碎的绒毛感。'],
+ ['braid','编织',.6,5.2,'波峰左右摆动，形成连续交织的弧线。'],
  ['diamond','菱格',.3,4,'两组斜纹交叉，形成规则的菱形网格。'],
  ['scale','鱼鳞',.32,4.5,'成排弧纹层叠，适合曲面容器。'],
  ['pearl','珠点',.3,3.2,'在间隔的层上形成错落圆点。'],
  ['chevron','人字',.27,3.8,'反复改变纹路方向，形成折线。'],
- ['ripple','流波',.28,5,'让波峰沿周向起伏，形成流动曲线。']
+ ['ripple','流波',.56,6.2,'让波峰沿周向起伏，形成流动曲线。']
 ]
 let styleIndex=1,options={},recent='',currentResult=null
 function hint(el,text){
@@ -55,13 +56,14 @@ document.addEventListener('scroll',()=>$('hint').hidden=true,true)
 for(const [id,text] of Object.entries({
  angle_offset:'沿模型周向移动图片。正面与侧面模式下为水平平移。',
  offset_v:'调整图片上下位置，超出区域按白色处理。',
- scale_u:'增大可横向拉宽图案，柱面模式缩小时会重复平铺。',
+ scale_u:'单张模式控制宽度，整圈平铺模式会按缩放比例取整数份。',
  scale_v:'调节图案高度，100% 对齐模型全高。',
  rotation:'旋转纹理图案，模型本身不会旋转。',
  gamma:'小于 1 提亮中间灰度，大于 1 压暗。',
  contrast:'放大亮部和暗部的差异。过高时中间灰度细节会减少。',
  max_amplitude:'单层外轮廓向外伸出的最大距离。过大容易形成悬空、毛刺或细碎路径。',
  wavelength:'纹路在模型最宽处的近似周期。数值越大，纹路越疏。',
+ smoothing:'按喷嘴直径柔化过密起伏。增大可减少急转弯，也会减弱细节。',
  roundness:'增大后凸起峰顶更宽、更圆，间距保持原值。',
  droop:'让绒毛凸起朝下逐层收尾。仅在绒毛纹理中生效。',
  tilt:'纹路随高度偏移的角度。0° 为直纹，正负改变方向。',
@@ -86,12 +88,47 @@ surfaces.forEach(([key,label,,,description],i)=>{
  hint(button,description);$('style').append(button)
 })
 $('styleHelp').textContent=surfaces[1][4]
+hint($('swatch'),'左图为直壁亮到暗的纹理，右图是最高点的剖面。虚线是原墙面，伸出越远，悬空越多。')
+hint($('interlace').parentNode,'每两层交换一次波峰和波谷的位置。外伸的线条可遮挡下方颜色，仍然每层一色。')
+hint($('wide'),'宽而圆的编织弧线，适合曲面。')
+hint($('tuft'),'高外凸、强下垂的实验纹理。先试印一小段。')
+hint($('thinWall'),'为薄壁杯应用绒毛、平滑和可变线宽。建议在切片器里试两圈墙。')
+const nozzleDefaults={'0.2':[.6,.08,.12],'0.4':[1,.12,.2],'0.6':[1.35,.2,.24],'0.8':[1.65,.28,.32]}
+function applySurface(i,amp,spacing,roundness=.7,droop=.35,smoothing=.45){
+ const scale=nozzleDefaults[$('nozzle').value][0]
+ styleIndex=i;fuzz=i===2?1:0
+ ;[...$('style').children].forEach((button,k)=>button.classList.toggle('on',k===i))
+ $('max_amplitude').value=(amp*scale).toFixed(2)
+ $('wavelength').value=(spacing*scale).toFixed(1)
+ $('roundness').value=roundness;$('droop').value=droop;$('smoothing').value=smoothing
+ $('tilt').value=0
+ $('styleHelp').textContent=tr(surfaces[i][4])
+ sync()
+}
+$('wide').onclick=()=>applySurface(3,.72,6,.95,.35,.65)
+$('tuft').onclick=()=>applySurface(2,.96,5.6,.9,.9,.55)
+$('thinWall').onclick=()=>{
+ $('wall_generator').value='arachne';$('gap_filter').checked=false;$('interlace').checked=false
+ applySurface(2,.52,4.8,.7,.35,.65)
+}
+function chooseNozzle(value){
+ const [scale,h,first]=nozzleDefaults[value]
+ const ratio=scale/nozzleDefaults[$('nozzle').dataset.previous||'0.4'][0]
+ $('nozzle').value=value;$('nozzle').dataset.previous=value
+ $('layer_height').value=h;$('first_height').value=first
+ $('max_amplitude').value=(+$('max_amplitude').value*ratio).toFixed(2)
+ $('wavelength').value=(+$('wavelength').value*ratio).toFixed(1)
+}
 function setProcesses(useSaved=false){
  const machine=$('machine').value,items=options[machine]?.processes||{}
  $('process').replaceChildren()
  for(const [key,[h]] of Object.entries(items))$('process').add(new Option(key,key))
  const matched=Object.keys(items).find(k=>items[k][0]===+$('layer_height').value)
  if(matched)$('process').value=matched
+ else if(machine){
+  const closest=Object.keys(items).sort((a,b)=>Math.abs(items[a][0]-$('layer_height').value)-Math.abs(items[b][0]-$('layer_height').value))[0]
+  if(closest)$('process').value=closest
+ }
  if(useSaved&&items[recent]&&items[recent][0]===+$('layer_height').value)$('process').value=recent
  $('process').hidden=!machine
 }
@@ -158,16 +195,34 @@ async function initProfiles(){
  if(!res.ok)throw Error(tr('请使用最新版启动器重新打开工作台'))
  const data=await res.json()
  options=data.options;recent=data.process
- $('machine').add(new Option(tr('通用 · 仅同步层高与颜色'),''))
- for(const key of Object.keys(options).sort())$('machine').add(new Option(key===data.recent?tr('最近使用 · ')+key:key,key))
- if(options[data.recent]){
+ $('machine').add(new Option(tr('通用 · 不绑定机型'),''))
+ for(const key of Object.keys(options).filter(k=>nozzleDefaults[options[k].nozzle]).sort())$('machine').add(new Option(key===data.recent?tr('最近使用 · ')+key:key,key))
+ if(nozzleDefaults[options[data.recent]?.nozzle]){
   $('machine').value=data.recent
   $('machine').selectedOptions[0].dataset.recent='true'
+  $('format').value='bambu'
+  chooseNozzle(String(options[data.recent].nozzle))
  }
- if(options[data.recent])$('format').value='bambu'
  setProcesses(true);changeFormat()
 }
-$('machine').onchange=()=>{setProcesses();sync()}
+$('machine').onchange=()=>{
+ const profile=options[$('machine').value]
+ if(profile&&profile.nozzle!==+$('nozzle').value)chooseNozzle(String(profile.nozzle))
+ setProcesses();sync()
+}
+$('nozzle').onchange=()=>{
+ const profile=options[$('machine').value],value=$('nozzle').value
+ if(profile&&profile.nozzle!==+value){
+  const match=Object.keys(options).find(key=>options[key].model===profile.model&&options[key].nozzle===+value)
+  if(!match&&$('format').value==='bambu'){
+   $('nozzle').value=String(profile.nozzle)
+   alert(tr('没有匹配的机型预设，请先选择通用。','No matching printer profile. Select Generic first.'))
+   sync();return
+  }
+  $('machine').value=match||''
+ }
+ chooseNozzle(value);setProcesses();changeFormat();sync()
+}
 $('process').onchange=()=>{
  const pair=options[$('machine').value].processes[$('process').value]
  $('layer_height').value=pair[0];$('first_height').value=pair[1];sync()
@@ -181,13 +236,13 @@ $('lightRelief').onclick=()=>{
  sync()
 }
 function warnings(){
- let profile=$('format').value==='bambu'?options[$('machine').value]:null,messages=[]
- if(profile){
-  const max=profile.max
-  if(+$('first_height').value>max||+$('layer_height').value>max||+$('layer_height').value<profile.min)
-   messages.push(tr(`所选喷嘴的预设范围为 ${profile.min}–${max} mm。请核对层高或选择其他打印机。`, `The selected nozzle supports ${profile.min}–${max} mm. Check the layer heights or select another printer.`))
-  if(+$('max_amplitude').value>profile.nozzle)messages.push(tr('凸起超过喷嘴直径，请先试印小样。'))
- }
+ const profile=$('format').value==='bambu'?options[$('machine').value]:null,messages=[]
+ const nozzle=+$('nozzle').value
+ const {min,max}=profile||{min:+(nozzle*.2).toFixed(3),max:+(nozzle*.7).toFixed(3)}
+ if(['first_height','layer_height'].some(key=>+$(key).value<min||+$(key).value>max))
+  messages.push(tr(`参考层高范围 ${min}–${max} mm。请核对喷嘴工艺。`,`Suggested range ${min}–${max} mm. Verify the nozzle profile.`))
+ if(+$('max_amplitude').value>nozzle)messages.push(tr('凸起超过喷嘴直径，请先试印小样。'))
+ if(+$('wavelength').value<6*nozzle)messages.push(tr('间距较小，波峰可能变尖。','Tight spacing may produce sharp peaks.'))
  if(+$('max_amplitude').value>.55)messages.push(tr('大幅凸起可能造成悬空和毛刺。'))
  $('caution').textContent=messages.join(' ')
  $('changes').classList.toggle('warn',!!messages.length)
@@ -217,29 +272,42 @@ let model,size,distance,texture,modelBlob,imageBlob,mode=0,mapping=0,drag=false,
 const actual=new T.Group()
 scene.add(actual)
 const uniforms={}
-for(const k of 'mapTex dims bright dark plain mapping angle_offset offset_v scale_u scale_v rotation gamma flip_u flip_v invert contrast first_height layer_height max_amplitude wavelength tilt fuzz kind roundness droop'.split(' '))uniforms[k]={value:0}
+for(const k of 'mapTex dims bright dark plain mapping angle_offset offset_v scale_u scale_v rotation gamma flip_u flip_v invert contrast first_height layer_height max_amplitude wavelength tilt fuzz kind roundness droop wrapMode interlace smoothing nozzle'.split(' '))uniforms[k]={value:0}
 const shader=new T.ShaderMaterial({uniforms,side:T.DoubleSide,
 vertexShader:`varying vec3 pos,n;
 void main(){pos=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
 fragmentShader:`varying vec3 pos,n;
 uniform vec3 dims,bright,dark;
 uniform sampler2D mapTex;
-uniform float plain,mapping,angle_offset,offset_v,scale_u,scale_v,rotation,gamma,flip_u,flip_v,invert,contrast,first_height,layer_height,max_amplitude,wavelength,tilt,fuzz,kind,roundness,droop;
+uniform float plain,mapping,angle_offset,offset_v,scale_u,scale_v,rotation,gamma,flip_u,flip_v,invert,contrast,first_height,layer_height,max_amplitude,wavelength,tilt,fuzz,kind,roundness,droop,wrapMode,interlace,smoothing,nozzle;
+float readGray(float x,float y,float width,float a){
+ vec2 uv=mat2(cos(a),sin(a),-sin(a),cos(a))*vec2(x,y)/vec2(width,scale_v)+.5;
+ if(mapping==0.&&wrapMode==2.)uv.x=fract(uv.x);
+ uv=mix(uv,1.-uv,vec2(flip_u,flip_v));
+ float gray=texture2D(mapTex,uv).r;
+ vec2 edge=.5-abs(uv-.5);
+ if(mapping==0.&&wrapMode<2.){
+  float margin=wrapMode==1.?edge.y:min(min(edge.x,edge.y),.5-abs(x));
+  return mix(1.,gray,smoothstep(0.,.025,margin));
+ }
+ return min(edge.x,edge.y)<0.?1.:gray;
+}
 void main(){
 float theta=atan(pos.y,pos.x);
 float u=mapping==0.?fract(theta/6.2831853+angle_offset/360.):(mapping==1.?pos.x/dims.x:pos.y/dims.y)+.5+angle_offset/360.;
 float a=radians(rotation);
-vec2 uv=mat2(cos(a),sin(a),-sin(a),cos(a))*vec2(u-.5,pos.z/dims.z-.5-offset_v)/vec2(scale_u,scale_v)+.5;
-if(mapping==0.)uv.x=fract(uv.x);
-uv=mix(uv,1.-uv,vec2(flip_u,flip_v));
-float g=texture2D(mapTex,uv).r;
-if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))g=1.;
+bool tiled=mapping==0.&&wrapMode==1.;
+float count=tiled?max(1.,floor(1./scale_u+.5)):1.;
+float x=mapping==0.&&wrapMode<2.?fract((u+.25)*count+.5)-.5:u-.5;
+float y=pos.z/dims.z-.5-offset_v;
+float g=readGray(x,y,tiled?1.:scale_u,a);
+if(tiled)g=mix(g,readGray(-x,y,1.,a),.5*smoothstep(.43,.5,abs(x)));
 g=pow(mix(g,1.-g,invert),gamma);
 vec3 N=normalize(n),V=normalize(cameraPosition-pos);
 float z=pos.z<first_height ? pos.z/first_height : 1.+(pos.z-first_height)/layer_height;
 g=clamp((g-.5)*contrast+.5,0.,1.);
 float b=floor(z);
-float cycles=floor(1.5707963*(dims.x+dims.y)/wavelength+.5);
+float cycles=max(1.,floor(1.5707963*(dims.x+dims.y)/wavelength+.5));
 float rate=6.2831853*tan(radians(tilt))/wavelength;
 float phase=theta*cycles-pos.z*rate;
 float attenuation=1.-smoothstep(.12,.84,fwidth(z));
@@ -250,6 +318,8 @@ if(kind==3.)phase+=1.6*sin(h*.6);
 if(kind==5.)phase+=2.2*abs(cos(h*.5));
 if(kind==7.)phase+=2.4*asin(sin(h*.5));
 if(kind==8.)phase+=2.*sin(h*.35+3.*theta);
+float offset=mod(b+interlace*floor(b*.5),2.)*3.14159265;
+phase+=offset*attenuation;
 float pattern=phase+fuzz*fly;
 float peakHeight=pow(.5+.5*sin(pattern),mix(1.+1.5*fuzz,.65,roundness));
 if(kind==4.)peakHeight=pow(.5+.5*sin(phase)*cos(h),1.6-roundness);
@@ -261,10 +331,11 @@ if(kind==2.){
  float envelope=.5+.5*cos(3.14159265*d);
  peakHeight*=1.-.65*droop*(1.-envelope);
 }
-float ridge=2.*peakHeight-1.;
+float blur=6.2831853*nozzle*smoothing/max(.01,6.2831853*length(pos.xy)/cycles);
+float ridge=(2.*peakHeight-1.)*exp(-.5*blur*blur);
 float band=-cos(3.14159265*(z+.5));
 float line=cos(6.2831853*z)*attenuation;
-float strength=min(1.65,max_amplitude/.36);
+float strength=2.*max_amplitude/(.37+max_amplitude);
 float tone=clamp(.5+(g-.5)*min(1.,.22+strength)+ridge*.115*strength*detail,0.,1.);
 tone=mix(tone,step(.0,band),attenuation*.83);
 float relief=detail*strength*(.22*ridge);
@@ -290,6 +361,26 @@ function show(i){
  mode=i;model.visible=i!==2;actual.visible=i===2;uniforms.plain.value=i===1?1:0
  ;[...q('.modes').children].forEach((b,k)=>b.classList.toggle('on',i===k));draw()
 }
+let lastSwatch='',lastPeak
+function updateSwatch(){
+ $('wrapOptions').hidden=mapping!==0
+ const count=Math.max(1,Math.round(1/+$('scale_u').value))
+ $('wrapNote').textContent=$('wrap_mode').value==='blend'?tr(`整圈 ${count} 份 · 边缘渐变衔接`,`${count} copies per turn · blended edges`):''
+ $('wallNote').textContent=$('wall_generator').value==='arachne'?tr('薄壁杯建议先试两圈墙，检查墙间碎线。','For thin cups try two walls and check for short infill paths.'):''
+ const gap=(2*+$('nozzle').value).toFixed(1)
+ $('gapNote').textContent=$('gap_filter').checked?tr(`阈值 ${gap} mm。可能留下空隙，不建议用于密封件。`,`${gap} mm threshold. May leave voids. Avoid for sealed parts.`):''
+ const params=Object.fromEntries(Object.keys(uniforms).map(k=>[k,uniforms[k].value]))
+ const key=[params.kind,params.nozzle,params.wavelength,params.max_amplitude,params.roundness,
+  params.droop,params.tilt,params.smoothing,params.first_height,params.layer_height,
+  params.interlace,$('color1').value,$('color2').value].join('/')
+ if(key!==lastSwatch){
+  lastPeak=paintSwatch($('sample'),params,$('color1').value,$('color2').value)
+  lastSwatch=key
+ }
+ const result=lastPeak
+ $('swatchScale').textContent=tr(`间距 ${params.wavelength} mm`,`Pitch ${params.wavelength} mm`)
+ $('sampleCaption').textContent=tr(`样例最大外凸 ${result} mm · 不含熔丝下坠`,`Sample peak ${result} mm · excludes physical sag`)
+}
 function sync(){
  version++
  $('mesh').disabled=true;$('info').textContent=''
@@ -309,6 +400,10 @@ function sync(){
  $('gradient').style.background='linear-gradient(90deg,'+$('color1').value+','+$('color2').value+')'
  $('droop').closest('.control').hidden=styleIndex!==2;
  uniforms.kind.value=styleIndex;uniforms.fuzz.value=fuzz;uniforms.mapping.value=mapping;uniforms.mapTex.value=texture;uniforms.dims.value=size
+ uniforms.nozzle.value=+$('nozzle').value
+ uniforms.wrapMode.value=$('wrap_mode').selectedIndex
+ uniforms.interlace.value=+$('interlace').checked
+ updateSwatch()
  if(model){
  let layers=1+Math.max(0,Math.ceil((size.z-$('first_height').value)/$('layer_height').value-1e-6))
  updateLayerNote(layers)
@@ -439,13 +534,9 @@ tabs(q('.modes'),async i=>{
  finally{note.remove();busy=false;$('save').disabled=false;$('mesh').disabled=v!==version}
 })
 tabs($('mapping'),i=>{mapping=i;sync()})
-tabs($('style'),i=>{
- styleIndex=i;fuzz=i===2?1:0
- const [,,amp,spacing,desc]=surfaces[i]
- $('max_amplitude').value=amp;$('wavelength').value=spacing;$('styleHelp').textContent=tr(desc);sync()
-})
+tabs($('style'),i=>applySurface(i,surfaces[i][2],surfaces[i][3],.7,.35,i===2?.65:.45))
 $('swap').onclick=()=>{let a=$('color1');[a.value,$('color2').value]=[$('color2').value,a.value];sync()}
-$('reset').onclick=()=>{for(let [k,,,,,v] of fields.uv)$(k).value=v;for(let k of ['flip_u','flip_v','invert'])$(k).checked=false;$('mapping').firstChild.click()}
+$('reset').onclick=()=>{for(let [k,,,,,v] of fields.uv)$(k).value=v;for(let k of ['flip_u','flip_v','invert'])$(k).checked=false;$('wrap_mode').value='single';$('mapping').firstChild.click()}
 $('example').onclick=()=>location.reload()
 $('help').onclick=()=>q('dialog').showModal()
 q('.full').onclick=()=>document.fullscreenElement?document.exitFullscreen():q('article').requestFullscreen()
@@ -476,6 +567,8 @@ $('save').onclick=async()=>{
  if($('color1').value===$('color2').value){info.textContent=tr('请为两种耗材选择不同颜色');return}
  if($('format').value==='bambu'&&options[$('machine').value]&&$('changes').classList.contains('warn')&&!confirm($('caution').textContent+tr(' 仍按当前参数生成？')))return
  form.set('format',$('format').value)
+ form.set('nozzle',$('nozzle').value)
+ form.set('wrap_mode',$('wrap_mode').value)
  form.set('wall_generator',$('wall_generator').value)
  form.set('fuzz',fuzz)
  form.set('texture',surfaces[styleIndex][0])
@@ -525,6 +618,7 @@ $('save').onclick=async()=>{
 bindLanguage($('language'),()=>{
  changeFormat()
  updateLayerNote()
+ if(model)updateSwatch()
  $('styleHelp').textContent=tr(surfaces[styleIndex][4])
  const summary=$('exportSummary')
  if(summary&&currentResult)summary.textContent=exportSummary(currentResult,summary.dataset.outdated==='true')
@@ -536,7 +630,7 @@ bindLanguage($('language'),()=>{
   element.setAttribute('aria-description', tr(element.dataset.hint))
  for(const link of document.querySelectorAll('[data-translation]'))
   link.textContent=tr(link.dataset.translation)
- if($('machine').options.length)$('machine').options[0].textContent=tr('通用 · 仅同步层高与颜色')
+ if($('machine').options.length)$('machine').options[0].textContent=tr('通用 · 不绑定机型')
  const selectedRecent=[...$('machine').options].find(o=>o.dataset.recent)
  if(selectedRecent)selectedRecent.textContent=tr('最近使用 · ')+selectedRecent.value
  $('documentation').href='https://github.com/yinbaozong/dual-color-wave/blob/main/'+(language==='en'?'README.en.md':'README.md')
