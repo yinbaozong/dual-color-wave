@@ -6,6 +6,8 @@
 <main>
 <aside>
 <section><h3 data-i="cube">模型</h3>
+<button id="uploadModel" class="model-upload" type="button" data-i="upload">上传模型</button>
+<div class="preset-label">预设模型</div>
 <div id="templates" class="tabs"><button class="on">花瓶</button><button>旋纹笔筒</button><button>相框</button></div>
 <div id="frameOptions" hidden><label for="length">照片长边</label><select id="length"><option>60 mm</option><option selected>120 mm</option><option>150 mm</option><option>180 mm</option></select><small id="frameInfo"></small></div>
 <label class="upload"><input hidden type="file" id="model" aria-label="替换模型" accept=".stl,.obj,.3mf"><img id="thumb" alt=""><div><strong id="mn">弧形花瓶.stl</strong><small id="dims">正在加载…</small></div><i data-i="replace"></i></label>
@@ -46,7 +48,7 @@
 <div id="view"></div>
 <div class="modes tabs"><button class="on">混色预览</button><button>原模型</button><button id="mesh" disabled title="导出后可用">导出网格</button></div>
 <button class="full" title="全屏" data-i="full"></button>
-<div id="info"></div><div id="hint" role="tooltip" hidden></div>
+<div id="info" role="status"></div><div id="hint" role="tooltip" hidden></div>
 <div id="tools"><button data-i="fit" title="复位视角"></button><button data-i="minus" title="缩小"></button><span id="zoom">100%</span><button data-i="plus" title="放大"></button><button data-i="spin" title="自动旋转"></button><button data-i="move" title="拖动贴图"></button><button data-i="grid" class="active" title="地面网格"></button></div>
 <div class="tip">左键旋转　·　滚轮缩放　·　右键平移</div>
 </article>
@@ -77,4 +79,12 @@
 <p>混色预览模拟视觉效果。导出后切换到「导出网格」检查实际起伏。按原模型截面保留内孔、底部和实心区，只在外侧加纹理。绒毛通过每层错开的短波峰模拟。</p>
 <p>单张模式适合标志和人像。平铺时按整圈取整数份，在接缝处混合两端。交错遮色每两层把波峰移半个周期，保持每层一种颜色。放大示意以直壁为例，不预测熔丝实际下垂。</p>
 <p>在 Bambu Studio 中选择「打开为项目」，核对耗材 1 / 2 与 AMS 映射。关闭自适应层高。使用与这里一致的首层和普通层高，先切片检查悬空、薄壁及换色次数。</p><p><a id="documentation" href="https://github.com/yinbaozong/dual-color-wave" target="_blank" rel="noopener">项目文档</a></p></dialog>
-<script type="module" src="./app.js"></script></html>
+<script type="module">
+import('./app.js').catch(error => {
+ console.error(error)
+ const info = document.getElementById('info')
+ info.textContent = document.documentElement.lang === 'en'
+  ? 'The preview could not start. Reload the page or try a browser with WebGL enabled.'
+  : '预览无法启动。请刷新网页，或换用支持 WebGL 的浏览器。'
+})
+</script></html>

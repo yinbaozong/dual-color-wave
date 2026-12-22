@@ -54,6 +54,9 @@ article{isolation:isolate;position:relative;overflow:hidden;background:radial-gr
 #caution:empty,#wallNote:empty,#gapNote:empty,#wrapNote:empty{display:none}
 #machine{margin-top:8px}
 #templates{margin-bottom:10px}
+.model-upload{width:100%;border:1px solid #c1d9d2;background:#e8f5f0;color:var(--a);font-weight:600;margin-bottom:12px}
+.model-upload:hover{background:#d8eee6}
+.preset-label{font-size:12px;color:#526863;margin-bottom:6px}
 #pitch{grid-template-columns:repeat(4,1fr);gap:4px}
 #pitch button{flex-direction:column;gap:4px;font-size:12px;padding:8px 1px;border:1px solid #dce6e2;background:white;color:#294842}
 #pitch span{font:11px 'Segoe UI',sans-serif}

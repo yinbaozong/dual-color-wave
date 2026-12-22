@@ -1,4 +1,4 @@
-import {frame,penCup,target} from './templates.js'
+import {frame,penCup,target,vase} from './templates.js'
 import {paintSwatch} from './swatch.js'
 import * as T from 'three'
 import {bindLanguage, language, tr} from './language.js'
@@ -12,7 +12,7 @@ adjust:'M3 6h5m4 0h9M3 17h10m4 0h4M8 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1
 image:'M3 3h18v18H3zM3 17l5-5 4 4 5-6 4 4M8 7h1v1H8z',
 reset:'M4 10a8 8 0 1 1 1 7M4 4v6h6',replace:'M3 9a9 9 0 0 1 16-3l2 3m0-6v6h-6M21 15a9 9 0 0 1-16 3l-2-3m0 6v-6h6',
 help:'M12 21a9 9 0 1 0 0-18 9 9 0 1 0 0 18M9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1.5v1M12 16.5v.2',
-download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',close:'M5 5l14 14M5 19 19 5',
+upload:'M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',close:'M5 5l14 14M5 19 19 5',
 swap:'M3 8h17l-4-4M21 16H4l4 4',check:'M3 12l6 6L21 5',full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
 fit:'M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M8 8h8v8H8z',minus:'M5 12h14',plus:'M5 12h14M12 5v14',
 spin:'M8 7C-4 10 3 18 12 18s15-7 4-11M8 3v5H3M12 10v4',
@@ -136,12 +136,30 @@ function setProcesses(useSaved=false){
  $('process').hidden=!machine
 }
 const isStatic = !!document.querySelector('meta[name="static-studio"]')
-let worker, workerSerial=0, onProgress=()=>{}
+let worker, workerReady=false, startupTimer, workerSerial=0, onProgress=()=>{}
 const pending=new Map()
+function resetWorker(error){
+ clearTimeout(startupTimer)
+ worker?.terminate()
+ worker=null
+ workerReady=false
+ for(const task of pending.values())task.reject(error)
+ pending.clear()
+}
 function browserTask(action,payload={},transfer=[]){
  if(!worker){
   worker=new Worker('./browser-worker.js')
+  startupTimer=setTimeout(()=>resetWorker(Error(tr('计算模块连接超时。请重试，或使用本地版导出。'))),45000)
   worker.onmessage=({data})=>{
+   if(data.ready){
+    clearTimeout(startupTimer)
+    workerReady=true
+    return
+   }
+   if(data.startupError){
+    resetWorker(Error(tr('计算模块未能启动。请重试，或使用本地版导出。')))
+    return
+   }
    if(data.progress)return onProgress(data.progress)
    const task=pending.get(data.id)
    if(!task)return
@@ -149,10 +167,8 @@ function browserTask(action,payload={},transfer=[]){
    if(data.error)task.reject(Error(data.error))
    else task.resolve(data)
   }
-  worker.onerror=event=>{
-   for(const task of pending.values())task.reject(Error(event.message||tr('无法加载浏览器计算模块')))
-   pending.clear();worker.terminate();worker=null
-  }
+  worker.onerror=()=>resetWorker(Error(tr('计算模块未能启动。请重试，或使用本地版导出。')))
+  worker.onmessageerror=worker.onerror
  }
  return new Promise((resolve,reject)=>{
   const id=++workerSerial
@@ -498,7 +514,8 @@ function landscape(){
 }
 async function request(url,file){
  if(isStatic){
-  const bytes=file?await file.arrayBuffer():null
+  if(url==='/model'&&/\.stl$/i.test(file.name))return file
+  const bytes=await file.arrayBuffer()
   const format=file?.name.split('.').pop().toLowerCase()
   const result=await browserTask(url.slice(1),{bytes,format},bytes?[bytes]:[])
   return new Blob([result.bytes], {type:url==='/image'?'image/png':'application/octet-stream'})
@@ -531,7 +548,7 @@ async function load(kind,file,preset=0){
   throw Error(tr('照片过窄，请裁剪后重试'))
  }
  if(preset===2)previousLength=$('length').value
- let blob=preset===1?penCup():preset===2?frame(ratio,length):await request(file?'/model':'/vase',file)
+ let blob=preset===1?penCup():preset===2?frame(ratio,length):file?await request('/model',file):vase()
  let geo=new STLLoader().parse(await blob.arrayBuffer())
  geo.computeBoundingBox()
  const next=geo.boundingBox.getSize(new T.Vector3())
@@ -568,6 +585,7 @@ async function load(kind,file,preset=0){
  }catch(e){$('info').textContent=tr('加载失败 · ')+e.message}
  finally{busy=false;$('save').disabled=!(imageBlob&&modelBlob)}
 }
+$('uploadModel').onclick=()=>$('model').click()
 for(let id of ['model','image']){
  let input=$(id)
  input.onchange=()=>{if(input.files.length)load(id,input.files[0]);input.value=''}
@@ -645,6 +663,7 @@ $('save').onclick=async()=>{
  try{
  let stats
  if(isStatic){
+  if(!workerReady)info.textContent=tr('正在启动导出模块…')
   const model=await modelBlob.arrayBuffer(),image=await imageBlob.arrayBuffer()
   form.delete('model_file');form.delete('image_file')
   onProgress=message=>info.textContent=translateProgress(message)
@@ -702,6 +721,5 @@ bindLanguage($('language'),()=>{
 })
 await initProfiles()
 await load('image')
-if(isStatic)$('info').textContent=tr('首次打开正在加载浏览器计算模块…')
 await load('model')
 

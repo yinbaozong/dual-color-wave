@@ -10,7 +10,7 @@ const runtime = (async () => {
   await python.loadPackage(['numpy','scipy','pillow','shapely','networkx','./trimesh-4.11.2-py3-none-any.whl']);
   python.FS.mkdir('studio');
   for (const file of ['dual_color_wave.py','studio/__init__.py','studio/sections.py','studio/profiles.py']) {
-    const response = await fetch('./' + file);
+    const response = await fetch('./' + file + self.location.search);
     if (!response.ok) throw workerError('无法加载 ' + file, 'Could not load ' + file);
     python.FS.writeFile(file, new Uint8Array(await response.arrayBuffer()));
   }
@@ -26,7 +26,7 @@ shim.__spec__ = importlib.machinery.ModuleSpec(shim.__name__, loader=None)
 shim.triangulate_float64 = earcut
 sys.modules[shim.__name__] = shim
 import trimesh
-from studio import grayscale, vase
+from studio import grayscale
 from dual_color_wave import generate
 
 def run_export(fields_json):
@@ -42,9 +42,11 @@ def run_export(fields_json):
     with contextlib.redirect_stdout(io.StringIO()):
         return json.dumps(generate(params, log=progress))
 `);
+  postMessage({ready:true});
   return python;
 })();
 
+runtime.catch(error => { console.error(error); postMessage({startupError:true}); });
 let files = {};
 function workerError(zh, en) {
   return new Error(self.language === 'en' ? en : zh);
@@ -56,11 +58,7 @@ self.onmessage = async ({data}) => {
     const py = await runtime;
     const fs = py.FS;
     let bytes, result;
-    if (action === 'vase') {
-      py.runPython('vase().export("demo.stl")');
-      bytes = fs.readFile("demo.stl");
-      fs.unlink("demo.stl");
-    } else if (action === 'image') {
+    if (action === 'image') {
       fs.writeFile('work-image', new Uint8Array(payload.bytes));
       py.runPython('grayscale("work-image").save("gray.png")');
       bytes = fs.readFile('gray.png');

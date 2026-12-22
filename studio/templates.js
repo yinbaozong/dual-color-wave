@@ -23,6 +23,25 @@ function loft(rings){
  return new Blob([data.buffer])
 }
 
+export function vase(){
+ // Radii sampled at 1 mm intervals from the original demo vase.
+ const radii=[
+  16.0, 16.7151, 17.4063, 18.0, 18.5246, 19.0557, 19.59, 20.1241, 20.6548, 21.1788, 21.6929, 22.1936,
+  22.6778, 23.1422, 23.5834, 23.9982, 24.3832, 24.7353, 25.0511, 25.3274, 25.5607, 25.748, 25.8858, 25.9709,
+  26.0, 25.9859, 25.9453, 25.8811, 25.7959, 25.6926, 25.5739, 25.4425, 25.3013, 25.1528, 25.0, 24.8062,
+  24.5374, 24.2, 23.8006, 23.3454, 22.8411, 22.294, 21.7107, 21.0975, 20.461, 19.8076, 19.1437, 18.4759,
+  17.8106, 17.1542, 16.5132, 15.894, 15.3032, 14.7472, 14.2324, 13.7653, 13.3523, 13.0, 12.6692, 12.3277,
+  11.9923, 11.6801, 11.4079, 11.1926, 11.051, 11.0, 11.0204, 11.0853, 11.1999, 11.3697, 11.6
+ ]
+ const ring=(z,r)=>Array.from({length:144},(_,i)=>{
+  const a=i*Math.PI/72
+  return [r*Math.cos(a),r*Math.sin(a),z]
+ })
+ const outside=radii.map((r,z)=>ring(z,r))
+ const inside=radii.slice(1).map((r,i)=>ring(i+1,r-1)).reverse()
+ return loft([...outside,...inside,ring(.6,15)])
+}
+
 export function frame(ratio,longSide){
  const w=longSide*Math.min(1,ratio),h=longSide*Math.min(1,1/ratio)
  const rect=(gap,y)=>{

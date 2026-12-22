@@ -1,4 +1,9 @@
 const english = {
+  "上传模型": "Upload model",
+  "预设模型": "Model presets",
+  "正在启动导出模块…": "Starting the export engine…",
+  "计算模块连接超时。请重试，或使用本地版导出。": "The export engine timed out. Try again or use the local studio.",
+  "计算模块未能启动。请重试，或使用本地版导出。": "The export engine could not start. Try again or use the local studio.",
   "花瓶": "Vase",
   "旋纹笔筒": "Pen cup",
   "相框": "Frame",
