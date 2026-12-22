@@ -15,6 +15,13 @@
 3. **Adjust the layout and texture.** Left drag orbits, right drag pans, and scrolling zooms. Select the four-arrow tool to move the image directly. Adjust offsets, scale, rotation, gamma and contrast. Choose Smooth, Fine Ridge, Fur, Weave, Diamond, Scales, Pearls, Chevron, or Ripples. Each preset has a swatch and a hover description.
 4. **Choose two colors and export.** Color 1 represents the light parts of the image and color 2 represents the dark parts. Select Exported Mesh to inspect the generated geometry, then set up both filaments in your slicer.
 
+## Choose a model and pitch
+
+- **Vase and Pen cup** suit wraparound art. The 96 mm cup has a twisted exterior, circular bore and 2 mm base. You can also upload a model.
+- **Frame** fits the image aspect ratio. Select a 60, 120, 150 or 180 mm long edge. A 4 mm border surrounds the image on each side. Only the front panel receives relief. Print upright and consider a brim for tall panels.
+- **Gray test chart** gives a repeatable comparison. Try the frame at 1 and 2.5 mm pitch with the other settings unchanged. Count distinguishable tones in the 11 steps, inspect sphere shading and compare horizontal and vertical bars. This is a relative test, without photometric calibration.
+- **Fine 1 / Balanced 1.6 / Bold 2.5 / Chunky 4.8 mm** control wave spacing. Very dense ridges may be lost to smoothing or nozzle width. The frame uses uniform X spacing while curved objects use angular spacing. Height determines how many light and dark layer pairs can be printed.
+
 ## Slicer setup
 
 | Export | How to import | What to check |
@@ -22,7 +29,7 @@
 | **Generic 3MF + two STLs** | Use your printer's slicer preset. This option works with the generic workflow for Creality and other brands. If the slicer drops the 3MF color assignments, import both STLs together as two parts of one object and assign the filaments individually. | Set both layer heights manually. Preserve the scale, orientation, and relative position of the parts. |
 | **Bambu Studio project** | Open as a project and verify light filament 1 and dark filament 2. | Verify the printer and process settings in the slicer. The local Windows studio can read saved Bambu Studio presets. Recheck both layer heights after changing the process preset. |
 
-Bambu Studio projects omit the wall generator by default. Select Classic or Arachne to override it. Generic exports leave printer, nozzle and process settings to your slicer.
+Bambu Studio projects default to Arachne and a nominal width of 1.25 times the nozzle diameter (0.5 mm for a 0.4 mm nozzle). The slicer varies actual widths. Generic exports leave printer, nozzle and process settings to your slicer.
 
 The default is **0.12 mm regular layers and a 0.20 mm first layer**. Match these in the slicer, disable adaptive layers, and place the base on the build plate. Supported heights depend on your nozzle. If you change a height, export again so the slice planes stay aligned with the color boundaries.
 
@@ -38,7 +45,7 @@ The starting values below assume a **0.4 mm nozzle**. The detail view uses a gra
 
 | Preset | Relief (mm) | Pitch (mm) | Roundness | Droop | Smoothing |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Fine Ridge | 0.32 | 2.8 | 70% | — | 45% |
+| Fine Ridge | 0.32 | 1.6 | 70% | — | 45% |
 | Fur / Apply thin cup settings | 0.52 | 4.8 | 70% | 35% | 65% |
 | Wide weave | 0.72 | 6.0 | 95% | — | 65% |
 | Long tufts | 0.96 | 5.6 | 90% | 90% | 55% |
@@ -64,7 +71,7 @@ Inspired by [section 3.1 of Reiner et al.](https://cg.ivd.kit.edu/publications/2
 | --- | --- |
 | Relief height | Larger offsets can make the texture and tonal differences stronger. They can also produce overhangs or rough edges. |
 | Peak roundness and fur droop | Roundness broadens peaks. Droop tapers the fur tufts downward across layers. Both can be adjusted independently of spacing and relief height. |
-| Texture spacing and tilt | Set the density and direction. Fine Ridge starts with 2.8 mm spacing and 0.32 mm relief. |
+| Texture spacing and tilt | Set the density and direction. Fine Ridge starts with 1.6 mm spacing and 0.32 mm relief. |
 | Gamma and contrast | Gamma below 1 lightens midtones, above 1 darkens them. High contrast can clip subtle tones. |
 | First and regular layer heights | These define the Z boundaries of the generated geometry. Match them in the slicer. |
 

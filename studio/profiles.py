@@ -58,7 +58,7 @@ def catalog():
 
 def settings(params):
     machine, process = params.get("machine"), params.get("process")
-    wall_generator = params.get("wall_generator", "inherit")
+    wall_generator = params.get("wall_generator", "arachne")
     if wall_generator not in {"inherit", "arachne", "classic"}:
         raise ValueError("Unknown wall generator")
     result = {"name":"project_settings","from":"project","version":"02.00.02.01",
@@ -67,6 +67,12 @@ def settings(params):
         result["wall_generator"] = wall_generator
         result["different_settings_to_system"][0] += ";wall_generator"
     nozzle = float(params.get("nozzle", .4))
+    width = float(params.get("line_width", round(1.25*nozzle, 3)))
+    if not .8*nozzle <= width <= 1.6*nozzle:
+        raise ValueError("Line width outside nozzle range")
+    for key in ("line_width", "outer_wall_line_width", "inner_wall_line_width"):
+        result[key] = str(width)
+        result["different_settings_to_system"][0] += ";" + key
     if params.get("gap_filter"):
         result["filter_out_gap_fill"] = str(round(2 * nozzle, 3))
         result["different_settings_to_system"][0] += ";filter_out_gap_fill"

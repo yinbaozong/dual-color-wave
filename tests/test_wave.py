@@ -190,8 +190,9 @@ class TestGenerate(unittest.TestCase):
             config = json.loads(archive.read("Metadata/project_settings.config"))
             self.assertEqual(config["filament_colour"], ["#ffaa00", "#163F49"])
             self.assertEqual(config["filament_is_support"], ["0", "0"])
-            self.assertNotIn("wall_generator", config)
-            self.assertNotIn("wall_generator", config["different_settings_to_system"][0])
+            self.assertEqual(config["wall_generator"], "arachne")
+            self.assertEqual(config["outer_wall_line_width"], "0.5")
+            self.assertEqual(config["line_width"], "0.5")
             self.assertNotIn("enable_prime_tower", config)
             self.assertNotIn("printer_model", config)
             self.assertEqual(float(config["layer_height"]), .4)
@@ -214,6 +215,29 @@ class TestGenerate(unittest.TestCase):
             config = json.loads(archive.read("Metadata/project_settings.config"))
             self.assertEqual(config["layer_height"], "0.12")
             self.assertEqual(config["initial_layer_print_height"], "0.2")
+
+    def test_preserve_small_bore_during_simplification(self):
+        from shapely.geometry import Polygon
+        outline = Polygon([(0,0),(8,0),(8,8),(0,8)],
+                          [[(2,2),(2.01,2),(2.01,2.01),(2,2.01)]])
+        result = dcw.simplify_outline(outline, .05)
+        self.assertTrue(result.is_valid)
+        self.assertEqual(len(result.interiors), 1)
+
+    def test_photo_panel_has_flat_back_and_clear_border(self):
+        path = os.path.join(self.tmp.name, "board.stl")
+        trimesh.creation.box([32.,8.,16.]).export(path)
+        info = self._run(model=path, photo_frame=True, mapping="planar",
+                         wavelength=1., min_amplitude=0., preview=False)
+        for part in info["outputs"].values():
+            mesh = trimesh.load(part["path"])
+            self.assertTrue(mesh.is_volume)
+            self.assertAlmostEqual(mesh.bounds[1,1], 4., places=4)
+            raised = mesh.vertices[mesh.vertices[:,1] < -4.001]
+            self.assertGreater(len(raised), 0)
+            self.assertLessEqual(abs(raised[:,0]).max(), 12.)
+            self.assertGreaterEqual(raised[:,2].min(), 3.8)
+            self.assertLessEqual(raised[:,2].max(), 12.2)
 
     def test_nozzle_and_optional_wall_controls(self):
         import json

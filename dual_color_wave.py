@@ -24,7 +24,7 @@ STL（wave_white.stl / wave_black.stl）。侧面按层交替挤出两种颜色�
 
 from __future__ import annotations
 
-from studio.sections import Sections, texture_wave, smooth_relief, phase_flip
+from studio.sections import Sections, texture_wave, smooth_relief, phase_flip, simplify_outline
 from studio import grayscale, write_project
 import argparse
 import json
@@ -52,7 +52,7 @@ DEFAULT_PARAMS = {
     "layers_per_color": 1,
     "first_height": None, "contrast": 1.0, "tilt": 0., "texture": "micro",
     "machine": "", "process": "", "fuzz": 0., "roundness": .7, "droop": .35,
-    "wall_generator": "inherit",
+    "wall_generator": "arachne", "photo_frame": False,
     "wrap_mode": "single", "interlace": False, "nozzle": .4, "smoothing": .45, "gap_filter": False,
     "wavelength": 1.6,
     "max_amplitude": 0.42,
@@ -360,7 +360,12 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
     lam = max(float(p["wavelength"]), 1e-3)
     a_max = float(p["max_amplitude"])
     a_min = float(p["min_amplitude"])
-    step = float(p["sample_step"])
+    step = min(float(p["sample_step"]), lam/7)
+    photo = p["photo_frame"]
+    image_bounds = bounds.copy()
+    if photo:
+        image_bounds[0,[0,2]] += 4
+        image_bounds[1,[0,2]] -= 4
     nozzle = float(p["nozzle"])
     if not .1 <= nozzle <= 2 or not 0 <= p["smoothing"] <= 1:
         raise ValueError("Invalid nozzle diameter or smoothing")
@@ -408,7 +413,7 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
             pts3d = np.column_stack([pts_xy, np.full(n, zc)])
 
             I = sample_texture(
-                tex, pts3d, bounds, str(p["mapping"]),
+                tex, pts3d, image_bounds, str(p["mapping"]),
                 float(p["angle_offset"]), str(p["planar_axis"]),
                 bool(p["flip_u"]), bool(p["flip_v"]), p["scale_u"], p["scale_v"],
                 p["offset_v"], p["rotation"], p["wrap_mode"],
@@ -419,14 +424,25 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
             weight = tone if is_white else 1. - tone
             # One fixed number of ridges around a circular body, independent of radius.
             angle = np.arctan2(pts_xy[:, 1], pts_xy[:, 0])
-            pattern = angle*cycles
+            if photo:
+                angle = np.zeros(n)
+                pattern = pts_xy[:,0]*math.tau/lam
+            else:
+                pattern = angle*cycles
             wave = texture_wave(p["texture"], pattern+phase, angle, zc, lam, p["fuzz"],
                                 np.clip(p["roundness"], 0., 1.), np.clip(p["droop"], 0., 1.))
             disp = a_min + (a_max-a_min)*weight*(.22+.78*wave)
             disp = smooth_relief(disp, perimeter, nozzle, p["smoothing"])
+            if photo:
+                # Only the recessed front panel takes relief. Leave the bevel,
+                # border, top, bottom and back at their original dimensions.
+                edge = np.minimum(image_bounds[1,0]-abs(pts_xy[:,0]), min(zc-4,height-4-zc))
+                disp *= np.clip(edge/.6, 0., 1.) * (pts_xy[:,1] < 0)
             holes = [np.asarray(ring.coords) for ring in poly.interiors]
             # Damp protrusions at concave corners before triangulation.
             outer = pts_xy + normals*disp[:, None]
+            if not np.isfinite(outer).all():
+                raise ValueError(f"Invalid relief at Z={zc}, wave range {wave.min()}-{wave.max()}")
             shape = Polygon(outer, holes)
             if not shape.is_valid:
                 reduced += 1
@@ -439,7 +455,7 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
                 else:
                     shape = poly
                     disp *= 0
-            shape = shape.simplify(.023 + .055*nozzle*p["smoothing"], preserve_topology=True)
+            shape = simplify_outline(shape, .023 + .055*nozzle*p["smoothing"])
             outer = np.asarray(shape.exterior.coords)
             holes = [np.asarray(ring.coords) for ring in shape.interiors]
             seg = layer_mesh(outer, holes, z0, z1)
@@ -666,7 +682,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--tilt", type=float, default=0., help="纹路倾角（度）")
     ap.add_argument("--roundness", type=float, default=.7, help="峰形圆润度，0 到 1")
     ap.add_argument("--droop", type=float, default=.35, help="绒毛下垂感，0 到 1")
-    ap.add_argument("--wall-generator", choices=["inherit", "arachne", "classic"], default="inherit")
+    ap.add_argument("--wall-generator", choices=["inherit", "arachne", "classic"], default="arachne")
     ap.add_argument("--texture", choices=["smooth","micro","fur","braid","diamond","scale","pearl","chevron","ripple"], default="micro")
     ap.add_argument("--scale-u", type=float, default=1.)
     ap.add_argument("--wrap-mode", choices=["single", "blend", "legacy"], default="single")

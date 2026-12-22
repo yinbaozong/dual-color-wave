@@ -36,11 +36,29 @@ class Sections:
         above = b[:, 2:3] > height
         segments = np.stack((point(a, c), point(np.where(above, a, b),
                                                 np.where(above, b, c))), axis=1)
-        lines = shapely.multilinestrings(segments.round(7))
+        if not np.isfinite(segments).all():
+            raise ValueError(f"Invalid section at Z={height}")
+        segments = segments.round(7)
+        segments = segments[np.any(segments[:,0] != segments[:,1], axis=1)]
+        if not len(segments):
+            return []
+        lines = shapely.multilinestrings(segments)
         shape = shapely.build_area(lines)
         if shape.is_empty:
             shape = shapely.build_area(shapely.node(shapely.set_precision(lines, .0001)))
-        return list(shapely.get_parts(shape.simplify(.018, preserve_topology=True)))
+        return [simplify_outline(poly, .018) for poly in shapely.get_parts(shape)]
+
+
+def simplify_outline(poly, tolerance):
+    """Avoid the GEOS topology simplifier in WASM. Reject collapsed or crossing rings."""
+    rings = []
+    for ring in (poly.exterior, *poly.interiors):
+        line = shapely.LineString(ring.coords).simplify(tolerance, preserve_topology=False)
+        if len(line.coords) < 4:
+            return poly
+        rings.append(line.coords)
+    candidate = shapely.Polygon(rings[0], rings[1:])
+    return candidate if candidate.is_valid and not candidate.is_empty else poly
 
 
 def texture_wave(kind, pattern, angle, z, wavelength, fuzz, roundness=0., droop=0.):
