@@ -1,4 +1,6 @@
 const english = {
+  "碳纤维": "Carbon twill",
+  "黑灰斜纹，两上两下错位交织。使用灰色和黑色耗材，图片会淡化。": "Two-over-two twill. Use gray and black filament. Image contrast is reduced.",
   "黑白照片": "Black & white",
   "米白与墨青": "Ivory & teal",
   "每层一种颜色。双头机请将亮、暗耗材分别分配给两个喷头。": "One color per layer. Assign light and dark to separate nozzles on dual-head printers.",
@@ -6,7 +8,7 @@ const english = {
   "线宽与薄壁设置": "Line width and thin walls",
   "黑白照片建议先平视，再从上下比较。凸起的线条会遮住相邻层，俯仰时明暗可能变化。若画面偏黑，先核对层高，再把灰度校正调到 0.85 试试。": "View monochrome prints straight on, then from above and below. Raised lines can hide neighboring layers and change the tone. If too dark, check your layer height and try gamma 0.85.",
   "降低层高会增加换色次数，黑白照片的暗部也可能变重。": "Lower layers add color changes and may deepen shadows in monochrome prints.",
-  "板厚 3 mm · 框厚 4 mm": "3 mm panel · 4 mm frame depth",
+  "边宽 3 mm · 板厚 3 mm · 框厚 4 mm": "3 mm border · 3 mm panel · 4 mm frame depth",
   "沿灰度连续起伏，不添加周期纹路。": "Continuous shading without a repeating ridge.",
   "宽棱": "Flutes",
   "斜纹": "Twill",

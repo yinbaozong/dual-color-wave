@@ -204,7 +204,7 @@ class TestGenerate(unittest.TestCase):
         from zipfile import ZipFile
         import json
         volumes = []
-        for kind in ("smooth","braid","diamond","scale","pearl","chevron","ripple","flute","twill","check"):
+        for kind in ("smooth","braid","diamond","scale","pearl","chevron","ripple","flute","twill","check","carbon"):
             stats = self._run(texture=kind, first_height=.2, layer_height=.12,
                               demo_height=1.4, preview=False)
             self.assertEqual(stats["skipped"], 0)
@@ -237,9 +237,9 @@ class TestGenerate(unittest.TestCase):
             self.assertAlmostEqual(mesh.bounds[1,1], 4., places=4)
             raised = mesh.vertices[mesh.vertices[:,1] < -4.001]
             self.assertGreater(len(raised), 0)
-            self.assertLessEqual(abs(raised[:,0]).max(), 12.)
-            self.assertGreaterEqual(raised[:,2].min(), 3.8)
-            self.assertLessEqual(raised[:,2].max(), 12.2)
+            self.assertLessEqual(abs(raised[:,0]).max(), 13.)
+            self.assertGreaterEqual(raised[:,2].min(), 2.8)
+            self.assertLessEqual(raised[:,2].max(), 13.2)
 
     def test_nozzle_and_optional_wall_controls(self):
         import json

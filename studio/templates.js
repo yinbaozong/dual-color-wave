@@ -48,8 +48,8 @@ export function frame(ratio,longSide){
   const x=w/2+gap,z=h/2+gap
   return [[-x,y,-z],[x,y,-z],[x,y,z],[-x,y,z]]
  }
- // A 4 mm border with a 45-degree inner bevel and a flat back.
- return loft([rect(4,2),rect(4,-2),rect(1,-2),rect(0,-1)])
+ // A 3 mm border with a 45-degree inner bevel and a flat back.
+ return loft([rect(3,2),rect(3,-2),rect(1,-2),rect(0,-1)])
 }
 
 export function penCup(){

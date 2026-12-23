@@ -360,12 +360,12 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
     lam = max(float(p["wavelength"]), 1e-3)
     a_max = float(p["max_amplitude"])
     a_min = float(p["min_amplitude"])
-    step = min(float(p["sample_step"]), lam/7)
+    step = min(float(p["sample_step"]), lam/(32 if p["texture"] == "carbon" else 7))
     photo = p["photo_frame"]
     image_bounds = bounds.copy()
     if photo:
-        image_bounds[0,[0,2]] += 4
-        image_bounds[1,[0,2]] -= 4
+        image_bounds[0,[0,2]] += 3
+        image_bounds[1,[0,2]] -= 3
     nozzle = float(p["nozzle"])
     if not .1 <= nozzle <= 2 or not 0 <= p["smoothing"] <= 1:
         raise ValueError("Invalid nozzle diameter or smoothing")
@@ -421,6 +421,8 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
             if p["invert"]:
                 I = 1 - I
             tone = np.clip((I ** gamma - .5)*p["contrast"] + .5, 0., 1.)
+            if p["texture"] == "carbon":
+                tone = .5 + .32*(tone-.5)
             weight = tone if is_white else 1. - tone
             # One fixed number of ridges around a circular body, independent of radius.
             angle = np.arctan2(pts_xy[:, 1], pts_xy[:, 0])
@@ -436,7 +438,7 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
             if photo:
                 # Only the recessed front panel takes relief. Leave the bevel,
                 # border, top, bottom and back at their original dimensions.
-                edge = np.minimum(image_bounds[1,0]-abs(pts_xy[:,0]), min(zc-4,height-4-zc))
+                edge = np.minimum(image_bounds[1,0]-abs(pts_xy[:,0]), min(zc-3,height-3-zc))
                 disp *= np.clip(edge/.6, 0., 1.) * (pts_xy[:,1] < 0)
             holes = [np.asarray(ring.coords) for ring in poly.interiors]
             # Damp protrusions at concave corners before triangulation.
@@ -683,7 +685,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--roundness", type=float, default=.7, help="峰形圆润度，0 到 1")
     ap.add_argument("--droop", type=float, default=.35, help="绒毛下垂感，0 到 1")
     ap.add_argument("--wall-generator", choices=["inherit", "arachne", "classic"], default="arachne")
-    ap.add_argument("--texture", choices=["smooth","micro","fur","braid","diamond","scale","pearl","chevron","ripple","flute","twill","check"], default="micro")
+    ap.add_argument("--texture", choices=["smooth","micro","fur","braid","diamond","scale","pearl","chevron","ripple","flute","twill","check","carbon"], default="micro")
     ap.add_argument("--scale-u", type=float, default=1.)
     ap.add_argument("--wrap-mode", choices=["single", "blend", "legacy"], default="single")
     ap.add_argument("--interlace", action="store_true", help="每两层反转波峰位置")

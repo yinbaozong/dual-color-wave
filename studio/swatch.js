@@ -7,14 +7,14 @@ function ridge(p,phase,z){
  const r=p.roundness
  if(p.kind===0)return .5
  if(p.kind===3)phase+=1.6*sin(h*.6)
- if(p.kind===4)return (.5+.5*sin(phase)*cos(h))**(1.6-r)
- if(p.kind===5)phase+=2.2*abs(cos(h*.5))
- if(p.kind===6)return (.5+.5*sin(phase)*cos(h*.5))**(3-1.5*r)
- if(p.kind===7)phase+=2.4*Math.asin(sin(h*.5))
- if(p.kind===8)phase+=3.4*sin(h*.55)
- if(p.kind===9)return .5+.5*Math.tanh((4-2.2*r)*sin(phase))
- if(p.kind===10)phase-=.7*h
- if(p.kind===11)return .5+.5*Math.tanh((5-3*r)*sin(phase))*Math.tanh((5-3*r)*cos(h))
+ if(p.kind===4)phase+=2.2*abs(cos(h*.5))
+ if(p.kind===5)return (.5+.5*sin(phase)*cos(h*.5))**(3-1.5*r)
+ if(p.kind===6)phase+=2.4*Math.asin(sin(h*.5))
+ if(p.kind===7)phase+=3.4*sin(h*.55)
+ if(p.kind===8){
+  const weave=Math.tanh((5-3*r)*sin(phase-Math.floor(2*h/PI)*PI/2))
+  return .5+.5*weave*(.83+.17*cos(8*phase))
+ }
  phase+=p.fuzz*(1.5*sin(h)+.65*sin(h*.5))
  let v=(.5+.5*sin(phase))**((1-r)*(1+1.5*p.fuzz)+.65*r)
  if(p.kind===2){
@@ -51,7 +51,8 @@ export function paintSwatch(canvas,p,light,dark){
   const phase=PI*((b+1)%2)
   const values=Array.from({length:count+1},(_,i)=>{
    const x=i/count
-   const g=Math.max(0,Math.min(1,1.5-2*x))
+   let g=Math.max(0,Math.min(1,1.5-2*x))
+   if(p.kind===8)g=.5+.32*(g-.5)
    const a=tau*(x*span-z*Math.tan(p.tilt*PI/180))/pitch+phase
    return p.max_amplitude*(b%2?g:1-g)*(.22+.78*ridge(p,a,z))
   })

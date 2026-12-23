@@ -12,13 +12,13 @@
 
 1. **Open the studio.** A vase and landscape are loaded by default. Use the language button in the header to switch between English and Simplified Chinese. The online version downloads a browser runtime on first use and processes models and images on your device.
 2. **Replace the model and image.** Drop a watertight STL, OBJ, or 3MF and a bitmap such as PNG, JPEG, BMP, or WebP. Color images are converted to grayscale and transparency is treated as white. Try Cylindrical for vessels and Front or Side projection for flatter objects.
-3. **Adjust the layout and texture.** Left drag orbits, right drag pans, and scrolling zooms. Select the four-arrow tool to move the image directly. Adjust offsets, scale, rotation, gamma and contrast. Choose Smooth, Fine Ridge, Fur, Weave, Diamond, Scales, Pearls, Chevron, Ripples, Flutes, Twill or Checks. Each preset has a swatch and a hover description.
+3. **Adjust the layout and texture.** Left drag orbits, right drag pans, and scrolling zooms. Select the four-arrow tool to move the image directly. Adjust offsets, scale, rotation, gamma and contrast. Choose Smooth, Fine Ridge, Fur, Weave, Scales, Pearls, Chevron, Ripples or Carbon Twill. Each preset has a swatch and a hover description.
 4. **Choose two colors and export.** Color 1 represents the light parts of the image and color 2 represents the dark parts. Select Exported Mesh to inspect the generated geometry, then set up both filaments in your slicer.
 
 ## Choose a model and pitch
 
 - **Vase and Pen cup** suit wraparound art. The 96 mm cup has a twisted exterior, circular bore and 2 mm base. You can also upload a model.
-- **Frame** fits the image aspect ratio. Select a 60, 120, 150 or 180 mm long edge. A 4 mm border surrounds the image on each side. Only the front panel receives relief. Print upright. The panel is 3 mm thick and the frame is 4 mm thick. Bambu projects enable a 5 mm outer brim by default. For generic files, enable it in your slicer.
+- **Frame** fits the image aspect ratio. Select a 60, 120, 150 or 180 mm long edge. A 3 mm border surrounds the image on each side. Only the front panel receives relief. Print upright. The panel is 3 mm thick and the frame is 4 mm thick. Bambu projects enable a 5 mm outer brim by default. For generic files, enable it in your slicer.
 - **Gray test chart** gives a repeatable comparison. Try the frame at 1 and 2.5 mm pitch with the other settings unchanged. Count distinguishable tones in the 11 steps, inspect sphere shading and compare horizontal and vertical bars. This is a relative test, without photometric calibration.
 - **Fine 1 / Balanced 1.6 / Bold 2.5 / Chunky 4.8 mm** control wave spacing. Very dense ridges may be lost to smoothing or nozzle width. The frame uses uniform X spacing while curved objects use angular spacing. Height determines how many light and dark layer pairs can be printed.
 

@@ -63,6 +63,11 @@ def simplify_outline(poly, tolerance):
 
 def texture_wave(kind, pattern, angle, z, wavelength, fuzz, roundness=0., droop=0.):
     rise = 2*np.pi*z/wavelength
+    if kind == "carbon":
+        # Two over, two under. Advance one tow per row, with fine ribs inside.
+        row = np.floor(2*rise/np.pi)
+        weave = np.tanh((5-3*roundness)*np.sin(pattern-row*np.pi/2))
+        return .5+.5*weave*(.83+.17*np.cos(8*pattern))
     if kind == "smooth":
         return np.full_like(pattern, .5, dtype=float)
     if kind == "braid":

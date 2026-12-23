@@ -34,14 +34,11 @@ const surfaces=[
  ['micro','微凸',.32,1.6,'细密直纹，适合照片和浅浮雕。'],
  ['fur','绒毛',.52,4.8,'逐层错开短波峰，形成细碎的绒毛感。'],
  ['braid','编织',.6,5.2,'波峰左右摆动，形成连续交织的弧线。'],
- ['diamond','菱格',.3,4,'两组斜纹交叉，形成规则的菱形网格。'],
  ['scale','鱼鳞',.32,4.5,'成排弧纹层叠，适合曲面容器。'],
  ['pearl','珠点',.4,4.2,'在间隔的层上形成错落圆点。'],
  ['chevron','人字',.32,3.8,'反复改变纹路方向，形成折线。'],
  ['ripple','流波',.58,6.4,'让波峰沿周向起伏，形成流动曲线。'],
- ['flute','宽棱',.38,4.5,'宽圆竖棱，适合花瓶和圆柱。'],
- ['twill','斜纹',.38,3.8,'连续斜向凸纹，适合高笔筒。'],
- ['check','棋盘',.4,6,'方块交替凸起，适合大面积装饰。']
+ ['carbon','碳纤维',.38,7.2,'黑灰斜纹，两上两下错位交织。使用灰色和黑色耗材，图片会淡化。']
 ]
 let styleIndex=1,options={},recent='',currentResult=null
 function hint(el,text){
@@ -76,12 +73,19 @@ for(const [id,text] of Object.entries({
 surfaces.forEach(([key,label,,,description],i)=>{
  let button=document.createElement('button')
  let svg='<svg viewBox="0 0 80 36" preserveAspectRatio="none"><rect width="80" height="36" fill="#edf3f1"/>'
- for(let y=0;y<36;y+=2){
+ if(key==='carbon'){
+  svg+='<rect width="80" height="36" fill="#202327"/>'
+  for(let y=0;y<6;y++)for(let x=-4;x<14;x++){
+   if((x+y+4)%4!==0)continue
+   svg+='<rect x="'+x*6+'" y="'+y*6+'" width="11.6" height="5.6" rx="1" fill="#777c81"/>'
+   for(let j=1;j<6;j+=2)svg+='<path d="M'+x*6+' '+(y*6+j)+'h11" stroke="#44484b" stroke-width=".7"/>'
+  }
+ }else for(let y=0;y<36;y+=2){
   let path=''
   for(let x=0;x<=80;x++){
    const a=x*.39,h=y*.31
    let t=i===0?0:i===2?.7:1
-   let v=[Math.cos(h),Math.sin(a),Math.sin(a+2*Math.sin(y*7.3)+Math.cos(x)),Math.sin(a+1.6*Math.sin(h*.6)),Math.sin(a)*Math.cos(h),Math.sin(a+2.2*Math.abs(Math.cos(h*.5))),2*(.5+.5*Math.sin(a)*Math.cos(h*.5))**2-1,Math.sin(a+2.4*Math.asin(Math.sin(h*.5))),Math.sin(a+3.4*Math.sin(h*.55)),Math.tanh(2.5*Math.sin(a)),Math.sin(a-h*.7),Math.tanh(3*Math.sin(a))*Math.tanh(3*Math.cos(h))][i]
+   let v=[Math.cos(h),Math.sin(a),Math.sin(a+2*Math.sin(y*7.3)+Math.cos(x)),Math.sin(a+1.6*Math.sin(h*.6)),Math.sin(a+2.2*Math.abs(Math.cos(h*.5))),2*(.5+.5*Math.sin(a)*Math.cos(h*.5))**2-1,Math.sin(a+2.4*Math.asin(Math.sin(h*.5))),Math.sin(a+3.4*Math.sin(h*.55))][i]
    path+=(x?'L':'M')+x+' '+(y+1+v*t*2).toFixed(2)
   }
   svg+='<path d="'+path+'" fill="none" stroke="#24675e" stroke-width="1.05"/>'
@@ -97,8 +101,17 @@ hint($('tuft'),'高外凸、强下垂的实验纹理。先试印一小段。')
 hint($('thinWall'),'为薄壁杯应用绒毛、平滑和可变线宽。建议在切片器里试两圈墙。')
 const nozzleDefaults={'0.2':[.6,.12,.12],'0.4':[1,.28,.2],'0.6':[1.35,.32,.24],'0.8':[1.65,.32,.32]}
 let smoothAmount=.45
+const carbonColors=['#939699','#17191b']
+let priorColors
 function applySurface(i,amp,spacing,roundness=.7,droop=.35,smoothing=.45){
  const scale=nozzleDefaults[$('nozzle').value][0]
+ const colors=[$('color1'),$('color2')]
+ if(i===8&&styleIndex!==8){
+  priorColors=colors.map(el=>el.value)
+  colors.forEach((el,k)=>el.value=carbonColors[k])
+ }else if(i!==8&&styleIndex===8&&colors.every((el,k)=>el.value===carbonColors[k])){
+  colors.forEach((el,k)=>el.value=priorColors[k])
+ }
  styleIndex=i;fuzz=i===2?1:0
  ;[...$('style').children].forEach((button,k)=>button.classList.toggle('on',k===i))
  $('max_amplitude').value=(amp*scale).toFixed(2)
@@ -343,8 +356,8 @@ float count=tiled?max(1.,floor(1./scale_u+.5)):1.;
 float x=mapping==0.&&wrapMode<2.?fract((u+.25)*count+.5)-.5:u-.5;
 float y=pos.z/dims.z-.5-offset_v;
 if(photo>0.){
- x=pos.x/(dims.x-8.)+angle_offset/360.;
- y=(pos.z-.5*dims.z)/(dims.z-8.)-offset_v;
+ x=pos.x/(dims.x-6.)+angle_offset/360.;
+ y=(pos.z-.5*dims.z)/(dims.z-6.)-offset_v;
  theta=0.;
 }
 float g=readGray(x,y,tiled?1.:scale_u,a);
@@ -362,21 +375,20 @@ float detail=1.-smoothstep(1.,5.,fwidth(phase));
 float h=6.2831853*pos.z/wavelength;
 float fly=sin(13.*theta+h*.5)*.65+1.5*sin(h);
 if(kind==3.)phase+=1.6*sin(h*.6);
-if(kind==5.)phase+=2.2*abs(cos(h*.5));
-if(kind==7.)phase+=2.4*asin(sin(h*.5));
-if(kind==8.)phase+=3.4*sin(h*.55+(photo>0.?0.:3.*theta));
-if(kind==10.)phase-=.7*h;
+if(kind==4.)phase+=2.2*abs(cos(h*.5));
+if(kind==6.)phase+=2.4*asin(sin(h*.5));
+if(kind==7.)phase+=3.4*sin(h*.55+(photo>0.?0.:3.*theta));
 float offset=mod(b,2.)*3.14159265;
 phase+=offset*attenuation;
 float pattern=phase+fuzz*fly;
 float peakHeight=pow(.5+.5*sin(pattern),mix(1.+1.5*fuzz,.65,roundness));
-if(kind==4.)peakHeight=pow(.5+.5*sin(phase)*cos(h),1.6-roundness);
 if(kind==0.)peakHeight=.5;
-if(kind==6.)peakHeight=pow(.5+.5*sin(phase)*cos(h*.5),3.-1.5*roundness);
-if(kind==9.)peakHeight=.5+.5*tanh((4.-2.2*roundness)*sin(phase));
-if(kind==11.){
- float k=5.-3.*roundness;
- peakHeight=.5+.5*tanh(k*sin(phase))*tanh(k*cos(h));
+if(kind==5.)peakHeight=pow(.5+.5*sin(phase)*cos(h*.5),3.-1.5*roundness);
+if(kind==8.){
+ float row=floor(2.*h/3.14159265);
+ float weave=tanh((5.-3.*roundness)*sin(phase-row*1.57079633));
+ peakHeight=.5+.5*weave*(.83+.17*cos(8.*phase));
+ g=.5+.32*(g-.5);
 }
 if(kind==2.){
  float row=fract(h/6.2831853+.1*sin(pattern));
@@ -390,12 +402,12 @@ float ridge=(2.*peakHeight-1.)*exp(-.5*blur*blur);
 float band=-cos(3.14159265*(z+.5));
 float line=cos(6.2831853*z)*attenuation;
 float strength=2.*max_amplitude/(.37+max_amplitude);
-if(photo>0.)ridge*=.45;
-float tone=clamp(.5+(g-.5)*min(1.,.22+strength)+ridge*.115*strength*detail,0.,1.);
+if(photo>0.&&kind!=8.)ridge*=.45;
+float tone=clamp(.5+(g-.5)*min(1.,.22+strength)+ridge*(kind==8.?.36:.115)*strength*detail,0.,1.);
 tone=mix(tone,step(.0,band),attenuation*.83);
 float relief=detail*strength*(.22*ridge);
 vec3 base=mix(dark,bright,tone)*(1.+relief-.11*line);
-if(photo>0.&&(pos.y>1.01-.5*dims.y||abs(pos.x)>.5*dims.x-4.||abs(pos.z-.5*dims.z)>.5*dims.z-4.))
+if(photo>0.&&(pos.y>1.01-.5*dims.y||abs(pos.x)>.5*dims.x-3.||abs(pos.z-.5*dims.z)>.5*dims.z-3.))
  base=mix(dark,bright,.5+.35*attenuation*band);
 if(plain>0.)base=vec3(.68,.71,.72);
 float key=dot(N,normalize(vec3(-.6,-.75,.85)));
@@ -502,12 +514,12 @@ function updateGuide(){
  ;[...$('pitch').children].forEach((el,i)=>el.classList.toggle('chosen',i===idx))
  $('pitchNote').textContent=pitch<1.4?tr('细节优先 · 适合照片和小字'):pitch<2.3?tr('兼顾灰度过渡和纹理'):tr('波峰更明显 · 适合大图案和编织')
  if(!size)return
- const h=size.z-(template===2?8:0)
+ const h=size.z-(template===2?6:0)
  const pairs=Math.floor(h/(2*Math.max(.06,+$('layer_height').value)))
  const flat=pairs<70||size.z<Math.max(size.x,size.y)*.18
  $('suitability').classList.toggle('warn',flat)
  $('suitability').textContent=tr(`约 ${pairs} 对亮暗层 · `,`~${pairs} layer pairs · `)+(flat?tr('侧面偏矮，细节容易丢失。建议竖放或使用相框。'):tr('高而连续的侧壁更适合灰度成像。'))
- $('frameInfo').textContent=tr('画芯','Print')+' '+(size.x-8).toFixed(1)+' × '+h.toFixed(1)+' mm · '+tr('板厚 3 mm · 框厚 4 mm')
+ $('frameInfo').textContent=tr('画芯','Print')+' '+(size.x-6).toFixed(1)+' × '+h.toFixed(1)+' mm · '+tr('边宽 3 mm · 板厚 3 mm · 框厚 4 mm')
  $('mapping').hidden=template===2
  $('frameOptions').hidden=template!==2
  $('chartNote').hidden=!chart
@@ -655,8 +667,9 @@ tabs(q('.modes'),async i=>{
 tabs($('mapping'),i=>{mapping=i;sync()})
 $('wavelength').oninput=()=>{pitchChosen=true}
 tabs($('style'),i=>{
+ if(i===8)pitchChosen=false
  const photo=template===2&&i===1
- const spacing=pitchChosen?+$('wavelength').value/nozzleDefaults[$('nozzle').value][0]:photo?1:surfaces[i][3]
+ const spacing=pitchChosen&&i!==8?+$('wavelength').value/nozzleDefaults[$('nozzle').value][0]:photo?1:surfaces[i][3]
  applySurface(i,photo?.34:surfaces[i][2],spacing,photo?.75:.7,.35,i===2?.65:photo?.25:.45)
 })
 $('swap').onclick=()=>{let a=$('color1');[a.value,$('color2').value]=[$('color2').value,a.value];sync()}
