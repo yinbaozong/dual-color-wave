@@ -110,7 +110,7 @@ def _coerce(fields):
             p[k] = fields[k].strip() or None
     p["photo_frame"] = "photo_frame" in fields
     p["gap_filter"] = "gap_filter" in fields
-    p["interlace"] = "interlace" in fields
+    p["brim"] = fields.get("brim", "1") != "0"
     p["invert"] = "invert" in fields
     p["flip_u"] = "flip_u" in fields
     p["flip_v"] = "flip_v" in fields

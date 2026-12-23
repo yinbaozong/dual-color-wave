@@ -35,7 +35,8 @@ def run_export(fields_json):
              "rotation","gamma","contrast","max_amplitude","wavelength","tilt","fuzz","roundness","droop","min_amplitude")
     params = {key:float(fields[key]) for key in names if key in fields}
     params.update({key:fields[key] for key in ("mapping","planar_axis","color1","color2","texture","format")})
-    params.update({key:key in fields for key in ("photo_frame","flip_u","flip_v","invert","gap_filter","interlace")})
+    params.update({key:key in fields for key in ("photo_frame","flip_u","flip_v","invert","gap_filter")})
+    params["brim"] = fields.get("brim", "1") != "0"
     params["wall_generator"] = fields.get("wall_generator", "arachne")
     params["wrap_mode"] = fields.get("wrap_mode", "single")
     params.update(model="input.stl", image="input.png", output="result", preview=False)

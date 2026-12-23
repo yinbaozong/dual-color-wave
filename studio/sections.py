@@ -63,6 +63,8 @@ def simplify_outline(poly, tolerance):
 
 def texture_wave(kind, pattern, angle, z, wavelength, fuzz, roundness=0., droop=0.):
     rise = 2*np.pi*z/wavelength
+    if kind == "smooth":
+        return np.full_like(pattern, .5, dtype=float)
     if kind == "braid":
         pattern += 1.6*np.sin(rise*.6)
     elif kind == "diamond":
@@ -70,11 +72,18 @@ def texture_wave(kind, pattern, angle, z, wavelength, fuzz, roundness=0., droop=
     elif kind == "scale":
         pattern += 2.2*np.abs(np.cos(rise*.5))
     elif kind == "pearl":
-        return (.5+.5*np.sin(pattern+1.57*np.sin(rise*.5)))**(2-1.35*roundness) * (.55+.45*np.cos(rise))
+        return (.5+.5*np.sin(pattern)*np.cos(rise*.5))**(3-1.5*roundness)
     elif kind == "chevron":
         pattern += 2.4*np.arcsin(np.sin(rise*.5))
     elif kind == "ripple":
-        pattern += 2*np.sin(rise*.35+3*angle)
+        pattern += 3.4*np.sin(rise*.55+3*angle)
+    elif kind == "flute":
+        return .5+.5*np.tanh((4-2.2*roundness)*np.sin(pattern))
+    elif kind == "twill":
+        pattern -= .7*rise
+    elif kind == "check":
+        k = 5-3*roundness
+        return .5+.5*np.tanh(k*np.sin(pattern))*np.tanh(k*np.cos(rise))
     pattern += fuzz * (1.5*np.sin(rise) + .65*np.sin(13*angle + rise*.5))
     exponent = (1-roundness)*(1+1.5*fuzz) + .65*roundness
     ridge = (.5+.5*np.sin(pattern))**exponent

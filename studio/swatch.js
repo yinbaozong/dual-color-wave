@@ -5,12 +5,16 @@ const {sin,cos,PI,abs}=Math, tau=PI*2
 function ridge(p,phase,z){
  const h=tau*z/p.wavelength
  const r=p.roundness
+ if(p.kind===0)return .5
  if(p.kind===3)phase+=1.6*sin(h*.6)
  if(p.kind===4)return (.5+.5*sin(phase)*cos(h))**(1.6-r)
  if(p.kind===5)phase+=2.2*abs(cos(h*.5))
- if(p.kind===6)return (.5+.5*sin(phase+1.57*sin(h*.5)))**(2-1.35*r)*(.55+.45*cos(h))
+ if(p.kind===6)return (.5+.5*sin(phase)*cos(h*.5))**(3-1.5*r)
  if(p.kind===7)phase+=2.4*Math.asin(sin(h*.5))
- if(p.kind===8)phase+=2*sin(h*.35)
+ if(p.kind===8)phase+=3.4*sin(h*.55)
+ if(p.kind===9)return .5+.5*Math.tanh((4-2.2*r)*sin(phase))
+ if(p.kind===10)phase-=.7*h
+ if(p.kind===11)return .5+.5*Math.tanh((5-3*r)*sin(phase))*Math.tanh((5-3*r)*cos(h))
  phase+=p.fuzz*(1.5*sin(h)+.65*sin(h*.5))
  let v=(.5+.5*sin(phase))**((1-r)*(1+1.5*p.fuzz)+.65*r)
  if(p.kind===2){
@@ -44,7 +48,7 @@ export function paintSwatch(canvas,p,light,dark){
  let max=0,cut=0
  for(let b=0;b<rows;b++){
   const z=p.first_height+(b+.5)*layer
-  const phase=PI*((b+1)%2 ^ (p.interlace?Math.floor((b+1)/2)%2:0))
+  const phase=PI*((b+1)%2)
   const values=Array.from({length:count+1},(_,i)=>{
    const x=i/count
    const g=Math.max(0,Math.min(1,1.5-2*x))

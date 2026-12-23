@@ -683,7 +683,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--roundness", type=float, default=.7, help="峰形圆润度，0 到 1")
     ap.add_argument("--droop", type=float, default=.35, help="绒毛下垂感，0 到 1")
     ap.add_argument("--wall-generator", choices=["inherit", "arachne", "classic"], default="arachne")
-    ap.add_argument("--texture", choices=["smooth","micro","fur","braid","diamond","scale","pearl","chevron","ripple"], default="micro")
+    ap.add_argument("--texture", choices=["smooth","micro","fur","braid","diamond","scale","pearl","chevron","ripple","flute","twill","check"], default="micro")
     ap.add_argument("--scale-u", type=float, default=1.)
     ap.add_argument("--wrap-mode", choices=["single", "blend", "legacy"], default="single")
     ap.add_argument("--interlace", action="store_true", help="每两层反转波峰位置")

@@ -49,7 +49,7 @@ export function frame(ratio,longSide){
   return [[-x,y,-z],[x,y,-z],[x,y,z],[-x,y,z]]
  }
  // A 4 mm border with a 45-degree inner bevel and a flat back.
- return loft([rect(4,4),rect(4,-4),rect(1,-4),rect(0,-3)])
+ return loft([rect(4,2),rect(4,-2),rect(1,-2),rect(0,-1)])
 }
 
 export function penCup(){

@@ -204,16 +204,18 @@ class TestGenerate(unittest.TestCase):
         from zipfile import ZipFile
         import json
         volumes = []
-        for kind in ("braid","diamond","scale","pearl","chevron","ripple"):
+        for kind in ("smooth","braid","diamond","scale","pearl","chevron","ripple","flute","twill","check"):
             stats = self._run(texture=kind, first_height=.2, layer_height=.12,
                               demo_height=1.4, preview=False)
             self.assertEqual(stats["skipped"], 0)
             self.assertTrue(all(m["watertight"] for m in stats["outputs"].values()))
             volumes.append(round(stats["outputs"]["wave_white"]["volume_mm3"], 5))
-        self.assertEqual(len(set(volumes)), 6)
+        self.assertEqual(len(set(volumes)), len(volumes))
         with ZipFile(stats["project"]) as archive:
             config = json.loads(archive.read("Metadata/project_settings.config"))
             self.assertEqual(config["layer_height"], "0.12")
+            self.assertEqual(config["brim_type"], "outer_only")
+            self.assertEqual(config["brim_width"], "5")
             self.assertEqual(config["initial_layer_print_height"], "0.2")
 
     def test_preserve_small_bore_during_simplification(self):

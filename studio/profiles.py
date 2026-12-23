@@ -63,6 +63,10 @@ def settings(params):
         raise ValueError("Unknown wall generator")
     result = {"name":"project_settings","from":"project","version":"02.00.02.01",
               "filament_map":["1","1"],"different_settings_to_system":["layer_height;initial_layer_print_height","","",""]}
+    # A removable outer brim supports tall, upright prints without changing the mesh.
+    brim = params.get("brim", True)
+    result.update(brim_type="outer_only" if brim else "no_brim", brim_width="5" if brim else "0")
+    result["different_settings_to_system"][0] += ";brim_type;brim_width"
     if wall_generator != "inherit":
         result["wall_generator"] = wall_generator
         result["different_settings_to_system"][0] += ";wall_generator"
@@ -85,6 +89,8 @@ def settings(params):
         if "nozzle" in params and choices[machine]["nozzle"] != nozzle:
             raise ValueError("喷嘴与打印机预设不匹配，请重新选择")
         m = machines[machine]
+        if len(m.get("nozzle_diameter", [])) == 2:
+            result["filament_map"] = ["1", "2"]
         proc = processes[process]
         result.update(printer_settings_id=machine, print_settings_id=process)
         for key in ("printer_model","printer_variant","nozzle_diameter","printable_area",

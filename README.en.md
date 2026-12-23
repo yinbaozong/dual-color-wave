@@ -12,13 +12,13 @@
 
 1. **Open the studio.** A vase and landscape are loaded by default. Use the language button in the header to switch between English and Simplified Chinese. The online version downloads a browser runtime on first use and processes models and images on your device.
 2. **Replace the model and image.** Drop a watertight STL, OBJ, or 3MF and a bitmap such as PNG, JPEG, BMP, or WebP. Color images are converted to grayscale and transparency is treated as white. Try Cylindrical for vessels and Front or Side projection for flatter objects.
-3. **Adjust the layout and texture.** Left drag orbits, right drag pans, and scrolling zooms. Select the four-arrow tool to move the image directly. Adjust offsets, scale, rotation, gamma and contrast. Choose Smooth, Fine Ridge, Fur, Weave, Diamond, Scales, Pearls, Chevron, or Ripples. Each preset has a swatch and a hover description.
+3. **Adjust the layout and texture.** Left drag orbits, right drag pans, and scrolling zooms. Select the four-arrow tool to move the image directly. Adjust offsets, scale, rotation, gamma and contrast. Choose Smooth, Fine Ridge, Fur, Weave, Diamond, Scales, Pearls, Chevron, Ripples, Flutes, Twill or Checks. Each preset has a swatch and a hover description.
 4. **Choose two colors and export.** Color 1 represents the light parts of the image and color 2 represents the dark parts. Select Exported Mesh to inspect the generated geometry, then set up both filaments in your slicer.
 
 ## Choose a model and pitch
 
 - **Vase and Pen cup** suit wraparound art. The 96 mm cup has a twisted exterior, circular bore and 2 mm base. You can also upload a model.
-- **Frame** fits the image aspect ratio. Select a 60, 120, 150 or 180 mm long edge. A 4 mm border surrounds the image on each side. Only the front panel receives relief. Print upright and consider a brim for tall panels.
+- **Frame** fits the image aspect ratio. Select a 60, 120, 150 or 180 mm long edge. A 4 mm border surrounds the image on each side. Only the front panel receives relief. Print upright. The panel is 3 mm thick and the frame is 4 mm thick. Bambu projects enable a 5 mm outer brim by default. For generic files, enable it in your slicer.
 - **Gray test chart** gives a repeatable comparison. Try the frame at 1 and 2.5 mm pitch with the other settings unchanged. Count distinguishable tones in the 11 steps, inspect sphere shading and compare horizontal and vertical bars. This is a relative test, without photometric calibration.
 - **Fine 1 / Balanced 1.6 / Bold 2.5 / Chunky 4.8 mm** control wave spacing. Very dense ridges may be lost to smoothing or nozzle width. The frame uses uniform X spacing while curved objects use angular spacing. Height determines how many light and dark layer pairs can be printed.
 
@@ -31,7 +31,7 @@
 
 Bambu Studio projects default to Arachne and a nominal width of 1.25 times the nozzle diameter (0.5 mm for a 0.4 mm nozzle). The slicer varies actual widths. Generic exports leave printer, nozzle and process settings to your slicer.
 
-The default is **0.12 mm regular layers and a 0.20 mm first layer**. Match these in the slicer, disable adaptive layers, and place the base on the build plate. Supported heights depend on your nozzle. If you change a height, export again so the slice planes stay aligned with the color boundaries.
+With a 0.4 mm nozzle the default is **0.28 mm regular layers and a 0.20 mm first layer**. Match these in the slicer, disable adaptive layers, and place the base on the build plate. Supported heights depend on your nozzle. If you change a height, export again so the slice planes stay aligned with the color boundaries.
 
 Slice a small sample first. Inspect the filament preview for thin walls, overhangs, and the number of switches. Alternating layers can increase print time and purge waste. Your printer and slicer need a way to switch materials, such as an automatic filament feeder or dual extrusion.
 
@@ -50,7 +50,7 @@ The starting values below assume a **0.4 mm nozzle**. The detail view uses a gra
 | Wide weave | 0.72 | 6.0 | 95% | — | 65% |
 | Long tufts | 0.96 | 5.6 | 90% | 90% | 55% |
 
-**Inspect the sliced paths by feature type.** For sharp turns along a continuous wall, increase pitch or smoothing. A circular Gaussian filter smooths the added relief relative to nozzle diameter, softening fine details. Isolated strokes between walls can be gap fill, solid infill or floating shells. For thin vessels use Apply thin cup settings in Bambu mode to select Arachne and the Fur recipe. Try two wall loops in the slicer. Filter tiny gap fills sets a threshold of twice the nozzle diameter for gap fill only. It may leave voids. Leave it off for sealed or load-bearing parts. Print a small test before using deep relief.
+**Inspect the sliced paths by feature type.** For sharp turns along a continuous wall, increase pitch. Smoothing is set by the preset. A circular Gaussian filter smooths the added relief relative to nozzle diameter, softening fine details. Isolated strokes between walls can be gap fill, solid infill or floating shells. For thin vessels use Apply thin cup settings in Bambu mode to select Arachne and the Fur recipe. Try two wall loops in the slicer. Filter tiny gap fills sets a threshold of twice the nozzle diameter for gap fill only. It may leave voids. Leave it off for sealed or load-bearing parts. Print a small test before using deep relief.
 
 ## How the algorithm works
 
@@ -61,9 +61,9 @@ The starting values below assume a **0.4 mm nozzle**. The detail view uses a gra
 
 The apparent blend comes from the changing proportion of each color visible from the side. Viewing angle, filament, nozzle, and line width affect the result. Blend Preview is a simulation. Exported Mesh and sliced previews show the generated geometry and toolpaths. Features smaller than a layer can disappear, and planar projections affect both sides of the model. Fur uses staggered peaks and ordinary planar slicing.
 
-### Interleave pairs
+### Monochrome prints
 
-Inspired by [section 3.1 of Reiner et al.](https://cg.ivd.kit.edu/publications/2014/DCM/DualColorMixing.pdf#page=3), this option reverses phase after every light/dark pair. The base phases repeat as 0, π, π, 0. Filament on a projecting layer may sag and obscure some of the recessed color below. Contours stay closed and the nozzle follows planar layers. This implementation uses angular placement on complex surfaces and does not reproduce the paper’s cross-layer relaxation algorithm.
+Black & white resets the layer heights and tone controls. Assign each color to a separate nozzle on dual-head printers. Thin layers may darken the print. Compare tones straight on and try gamma 0.85 if needed. Only use 0.32 mm layers when supported. Raised lines hide adjacent colors at different angles. See [Reiner et al.](https://cg.ivd.kit.edu/publications/2014/DCM/DualColorMixing.pdf#page=2).
 
 ### Common adjustments
 
@@ -86,7 +86,7 @@ python -m pip install -r requirements.txt
 python wave_gui.py
 
 # Generate an example with the same heights as the web studio.
-python dual_color_wave.py --demo --first-height 0.20 --layer-height 0.12
+python dual_color_wave.py --demo --first-height 0.20 --layer-height 0.28
 python dual_color_wave.py --help
 python -m unittest discover tests -v
 
