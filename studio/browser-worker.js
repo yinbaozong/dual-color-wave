@@ -9,7 +9,7 @@ const runtime = (async () => {
   });
   await python.loadPackage(['numpy','scipy','pillow','shapely','networkx','./trimesh-4.11.2-py3-none-any.whl']);
   python.FS.mkdir('studio');
-  for (const file of ['dual_color_wave.py','studio/__init__.py','studio/sections.py','studio/profiles.py']) {
+  for (const file of ['dual_color_wave.py','studio/__init__.py','studio/sections.py','studio/profiles.py','studio/printers.json']) {
     const response = await fetch('./' + file + self.location.search);
     if (!response.ok) throw workerError('无法加载 ' + file, 'Could not load ' + file);
     python.FS.writeFile(file, new Uint8Array(await response.arrayBuffer()));
@@ -36,7 +36,9 @@ def run_export(fields_json):
     params = {key:float(fields[key]) for key in names if key in fields}
     params.update({key:fields[key] for key in ("mapping","planar_axis","color1","color2","texture","format")})
     params.update({key:key in fields for key in ("photo_frame","flip_u","flip_v","invert","gap_filter")})
-    params["brim"] = fields.get("brim", "1") != "0"
+    params["brim"] = fields.get("brim", "1" if params["photo_frame"] else "0") != "0"
+    params["prime_tower"] = fields.get("prime_tower", "1") != "0"
+    params.update(machine=fields.get("machine"), process=fields.get("process"))
     params["wall_generator"] = fields.get("wall_generator", "arachne")
     params["wrap_mode"] = fields.get("wrap_mode", "single")
     params.update(model="input.stl", image="input.png", output="result", preview=False)

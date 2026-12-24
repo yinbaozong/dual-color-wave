@@ -18,7 +18,7 @@
 ## Choose a model and pitch
 
 - **Vase and Pen cup** suit wraparound art. The 96 mm cup has a twisted exterior, circular bore and 2 mm base. You can also upload a model.
-- **Frame** fits the image aspect ratio. Select a 60, 120, 150 or 180 mm long edge. A 3 mm border surrounds the image on each side. Only the front panel receives relief. Print upright. The panel is 3 mm thick and the frame is 4 mm thick. Bambu projects enable a 5 mm outer brim by default. For generic files, enable it in your slicer.
+- **Frame** fits the image aspect ratio. Select a 60, 120, 150 or 180 mm long edge. A 3 mm border surrounds the image on each side. Only the front panel receives relief. Print upright. The panel is 3 mm thick and the frame is 4 mm thick. Photo frame projects enable a 5 mm outer brim by default. For generic files, enable it in your slicer.
 - **Gray test chart** gives a repeatable comparison. Try the frame at 1 and 2.5 mm pitch with the other settings unchanged. Count distinguishable tones in the 11 steps, inspect sphere shading and compare horizontal and vertical bars. This is a relative test, without photometric calibration.
 - **Fine 1 / Balanced 1.6 / Bold 2.5 / Chunky 4.8 mm** control wave spacing. Very dense ridges may be lost to smoothing or nozzle width. The frame uses uniform X spacing while curved objects use angular spacing. Height determines how many light and dark layer pairs can be printed.
 
@@ -29,7 +29,7 @@
 | **Generic 3MF + two STLs** | Use your printer's slicer preset. This option works with the generic workflow for Creality and other brands. If the slicer drops the 3MF color assignments, import both STLs together as two parts of one object and assign the filaments individually. | Set both layer heights manually. Preserve the scale, orientation, and relative position of the parts. |
 | **Bambu Studio project** | Open as a project and verify light filament 1 and dark filament 2. | Verify the printer and process settings in the slicer. The local Windows studio can read saved Bambu Studio presets. Recheck both layer heights after changing the process preset. |
 
-Bambu Studio projects default to Arachne and a nominal width of 1.25 times the nozzle diameter (0.5 mm for a 0.4 mm nozzle). The slicer varies actual widths. Generic exports leave printer, nozzle and process settings to your slicer.
+Bambu Studio projects default to Arachne, an enabled wipe tower, and a nominal width of 1.25 times the nozzle diameter (0.5 mm for a 0.4 mm nozzle). The browser remembers the last printer selected. The slicer varies actual widths. Generic exports leave printer, nozzle and process settings to your slicer.
 
 With a 0.4 mm nozzle the default is **0.28 mm regular layers and a 0.20 mm first layer**. Match these in the slicer, disable adaptive layers, and place the base on the build plate. Supported heights depend on your nozzle. If you change a height, export again so the slice planes stay aligned with the color boundaries.
 

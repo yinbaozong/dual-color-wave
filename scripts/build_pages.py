@@ -11,7 +11,7 @@ site = Path(sys.argv[1]).resolve()
 site.mkdir(parents=True, exist_ok=True)
 (site / "studio").mkdir(exist_ok=True)
 assets = root / "studio"
-sources = sorted(p for p in assets.iterdir() if p.suffix in {".js", ".css", ".html", ".py"})
+sources = sorted(p for p in assets.iterdir() if p.suffix in {".js", ".css", ".html", ".py", ".json"})
 digest = hashlib.sha256()
 for path in [*sources, root / "dual_color_wave.py"]:
     digest.update(path.read_bytes())
@@ -29,7 +29,7 @@ for path in assets.iterdir():
             (site / path.name).write_text(version_links(path.read_text(encoding="utf-8-sig")), encoding="utf-8")
         else:
             shutil.copy2(path, site)
-    if path.suffix == ".py":
+    if path.suffix in {".py", ".json"}:
         shutil.copy2(path, site / "studio")
 page = (assets / "index.html").read_text(encoding="utf-8-sig")
 (site / "index.html").write_text(version_links(page).replace("<meta charset", '<meta name="static-studio"><meta charset'), encoding="utf-8")

@@ -214,8 +214,9 @@ class TestGenerate(unittest.TestCase):
         with ZipFile(stats["project"]) as archive:
             config = json.loads(archive.read("Metadata/project_settings.config"))
             self.assertEqual(config["layer_height"], "0.12")
-            self.assertEqual(config["brim_type"], "outer_only")
-            self.assertEqual(config["brim_width"], "5")
+            self.assertEqual(config["brim_type"], "no_brim")
+            self.assertEqual(config["brim_width"], "0")
+            self.assertEqual(config["enable_prime_tower"], "1")
             self.assertEqual(config["initial_layer_print_height"], "0.2")
 
     def test_preserve_small_bore_during_simplification(self):

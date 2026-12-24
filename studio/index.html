@@ -33,7 +33,8 @@
 <select id="nozzle"><option value="0.2">0.2 mm</option><option value="0.4" selected>0.4 mm</option><option value="0.6">0.6 mm</option><option value="0.8">0.8 mm</option></select>
 <small id="nozzleHelp">切换喷嘴会重设纹理尺寸和建议层高，请与实际喷嘴核对。</small>
 <div id="wallSettings" hidden>
-<label class="option"><input type="checkbox" id="brim" checked>外侧防翘边 5 mm（Brim）</label>
+<label class="option"><input type="checkbox" id="prime_tower" checked>擦拭塔</label>
+<label class="option"><input type="checkbox" id="brim">外侧防翘边 5 mm（Brim）</label>
 <details><summary>线宽与薄壁设置</summary>
 <label for="line_width">标称线宽 (mm)</label><input id="line_width" type="number" class="num" min=".32" max=".64" step=".01" value=".5">
 <label for="wall_generator">墙生成器</label>
@@ -43,7 +44,8 @@
 <label class="option"><input type="checkbox" id="gap_filter">过滤微小间隙填充</label>
 <small id="gapNote"></small></details>
 </div>
-<select id="machine" aria-label="打印机"></select><select id="process" aria-label="工艺"></select>
+<label id="machineLabel" for="machine" hidden>打印机</label>
+<select id="machine" aria-label="打印机" hidden></select><select id="process" aria-label="工艺" hidden></select>
 <div id="print"></div><small id="layerGuide" role="status"></small><small id="changes"></small></section>
 <button id="example" data-i="reset">恢复示例</button>
 </aside>

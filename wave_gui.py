@@ -110,7 +110,8 @@ def _coerce(fields):
             p[k] = fields[k].strip() or None
     p["photo_frame"] = "photo_frame" in fields
     p["gap_filter"] = "gap_filter" in fields
-    p["brim"] = fields.get("brim", "1") != "0"
+    p["brim"] = fields.get("brim", "1" if p["photo_frame"] else "0") != "0"
+    p["prime_tower"] = fields.get("prime_tower", "1") != "0"
     p["invert"] = "invert" in fields
     p["flip_u"] = "flip_u" in fields
     p["flip_v"] = "flip_v" in fields

@@ -200,8 +200,8 @@ async function outputBlob(name){
 function changeFormat(){
  const bambu=$('format').value==='bambu'
  $('wallSettings').hidden=!bambu
- $('machine').hidden=isStatic||!bambu
- $('process').hidden=isStatic||!bambu||!$('machine').value
+ $('machineLabel').hidden=$('machine').hidden=!bambu||!Object.keys(options).length
+ $('process').hidden=!bambu||!$('machine').value
  $('formatHelp').textContent=bambu?tr('在 Bambu Studio 中打开为项目，并核对层高与耗材。'):tr('沿用自己的切片预设，手动匹配层高。可将两份 STL 作为同一对象的两个零件导入。')
 }
 $('format').onchange=()=>{changeFormat();sync()}
@@ -223,25 +223,35 @@ async function addDownload(parent,name,label,filename=name,automatic=false){
  parent.append(link)
  if(automatic)link.click()
 }
-async function initProfiles(){
- if(isStatic){changeFormat();return}
- const res=await fetch('/profiles')
- if(!res.ok)throw Error(tr('请使用最新版启动器重新打开工作台'))
- const data=await res.json()
- options=data.options;recent=data.process
- $('machine').add(new Option(tr('通用 · 不绑定机型'),''))
- for(const key of Object.keys(options).filter(k=>nozzleDefaults[options[k].nozzle]).sort())$('machine').add(new Option(key===data.recent?tr('最近使用 · ')+key:key,key))
- if(nozzleDefaults[options[data.recent]?.nozzle]){
-  $('machine').value=data.recent
-  $('machine').selectedOptions[0].dataset.recent='true'
-  $('format').value='bambu'
-  chooseNozzle(String(options[data.recent].nozzle))
+const lastPrinterKey='weave-last-printer'
+function rememberPrinter(){
+ try {
+  localStorage.setItem(lastPrinterKey,$('machine').value)
+ } catch {
+  // Printing is still available when browser storage is disabled.
  }
- setProcesses(true);changeFormat()
+}
+async function initProfiles(){
+ const url=isStatic?'./studio/printers.json'+new URL(import.meta.url).search:'/profiles'
+ const data=await fetch(url).then(res=>res.ok?res.json():null).catch(()=>null)
+ options=data?.options||{};recent=data?.process
+ const machine=$('machine')
+ machine.add(new Option(tr('通用 · 不绑定机型'),''))
+ for(const key of Object.keys(options).filter(k=>nozzleDefaults[options[k].nozzle]).sort())
+  machine.add(new Option(key,key))
+ let saved=null
+ try {saved=localStorage.getItem(lastPrinterKey)} catch {}
+ const selected=saved===null?data?.recent:saved
+ if([...machine.options].some(option=>option.value===selected)&&selected){
+  machine.value=selected
+  chooseNozzle(String(options[selected].nozzle))
+ }
+ setProcesses(saved===null);changeFormat()
 }
 $('machine').onchange=()=>{
  const profile=options[$('machine').value]
  if(profile&&profile.nozzle!==+$('nozzle').value)chooseNozzle(String(profile.nozzle))
+ rememberPrinter()
  setProcesses();sync()
 }
 $('nozzle').onchange=()=>{
@@ -254,6 +264,7 @@ $('nozzle').onchange=()=>{
    sync();return
   }
   $('machine').value=match||''
+  rememberPrinter()
  }
  chooseNozzle(value);setProcesses();changeFormat();sync()
 }
@@ -497,7 +508,8 @@ function updateLayerNote(layers = lastPreviewLayers){
  updatePrintGuide()
  const first=$('first_height').value, regular=$('layer_height').value
  const suffix=$('format').value==='generic'
-  ? tr('手动匹配层高，关闭自适应层高。立式打印请在切片器开启 5 mm 外侧防翘边。','Match layer heights and disable adaptive layers. For upright prints enable a 5 mm outer brim in your slicer.')
+  ? tr('手动匹配层高，关闭自适应层高。','Match layer heights and disable adaptive layers.')
+    +(template===2?' '+tr('相框请在切片器开启 5 mm 外侧防翘边。','For photo frames, enable a 5 mm outer brim in your slicer.'):'')
   : tr('写入 3MF 工程。关闭自适应层高。','Written to the 3MF project. Disable adaptive layers.')
  $('changes').textContent=tr(`${layers} 层 · 首层 ${first} / 普通 ${regular} mm。`, `${layers} layers · first ${first} / regular ${regular} mm. `)+suffix
  warnings()
@@ -609,6 +621,7 @@ async function load(kind,file,preset=0){
  if(!next.toArray().every(x=>Number.isFinite(x)&&x>0))throw Error(tr('模型尺寸无效'))
  const wasFrame=template===2
  template=nextTemplate
+ if(wasFrame!==(template===2))$('brim').checked=template===2
  ;[...$('templates').children].forEach((el,i)=>el.classList.toggle('on',i===template))
  mapping=template===2?1:0
  ;[...$('mapping').children].forEach((el,i)=>el.classList.toggle('on',i===mapping))
@@ -712,6 +725,7 @@ $('save').onclick=async()=>{
  form.set('fuzz',fuzz)
  form.set('smoothing',smoothAmount)
  form.set('brim',$('brim').checked?'1':'0')
+ form.set('prime_tower',$('prime_tower').checked?'1':'0')
  form.set('texture',surfaces[styleIndex][0])
  form.set('machine',$('machine').value);form.set('process',$('process').value)
  form.set('model_file',modelBlob,'input.stl');form.set('image_file',imageBlob,'image.png')
@@ -773,8 +787,6 @@ bindLanguage($('language'),()=>{
  for(const link of document.querySelectorAll('[data-translation]'))
   link.textContent=tr(link.dataset.translation)
  if($('machine').options.length)$('machine').options[0].textContent=tr('通用 · 不绑定机型')
- const selectedRecent=[...$('machine').options].find(o=>o.dataset.recent)
- if(selectedRecent)selectedRecent.textContent=tr('最近使用 · ')+selectedRecent.value
  $('documentation').href='https://github.com/yinbaozong/dual-color-wave/blob/main/'+(language==='en'?'README.en.md':'README.md')
 })
 await initProfiles()

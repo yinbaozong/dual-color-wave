@@ -31,6 +31,14 @@ def write_project(path, meshes, colors, params):
     if not all(re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in colors):
         raise ValueError("耗材颜色格式错误")
     generic = params.get("format") == "generic"
+    center_x = center_y = 128.
+    if not generic:
+        from .profiles import settings
+        project = settings(params)
+        area = project.get("printable_area")
+        if area:
+            x, y = zip(*(tuple(map(float, point.split("x"))) for point in area))
+            center_x, center_y = (min(x)+max(x))/2, (min(y)+max(y))/2
     with ZipFile(path, 'w', ZIP_DEFLATED, compresslevel=2) as archive:
         archive.writestr('[Content_Types].xml', """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
@@ -63,13 +71,11 @@ def write_project(path, meshes, colors, params):
                     for start in range(0, len(data), 8192):
                         put(''.join(fmt % tuple(row) for row in data[start:start+8192].tolist()))
                     put(end)
-            assembly = f'<object id="3" type="model"><components>{components}</components></object></resources><build><item objectid="3" transform="1 0 0 0 1 0 0 0 1 128 128 0"/></build></model>'
+            assembly = f'<object id="3" type="model"><components>{components}</components></object></resources><build><item objectid="3" transform="1 0 0 0 1 0 0 0 1 {center_x:g} {center_y:g} 0"/></build></model>'
             put(assembly)
         if generic:
             return
         archive.writestr('Metadata/model_settings.config', config + '</object><plate><metadata key="plater_id" value="1"/><model_instance><metadata key="object_id" value="3"/><metadata key="instance_id" value="0"/></model_instance></plate></config>')
-        from .profiles import settings
-        project = settings(params)
         project.update(dict(
             filament_colour=colors, filament_is_support=["0", "0"], filament_type=["PLA"]*2, filament_diameter=["1.75"]*2,
             filament_settings_id=[project.get("filament", "Generic PLA")]*2))

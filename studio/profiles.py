@@ -1,6 +1,7 @@
 """Read installed Bambu machine and process presets without modifying the slicer."""
 import json
 import os
+import sys
 from functools import lru_cache
 from pathlib import Path
 
@@ -10,6 +11,10 @@ def read(path):
         return json.JSONDecoder().raw_decode(path.read_text(encoding='utf-8-sig').lstrip())[0]
     except (OSError, ValueError):
         return {}
+
+
+MACHINE_FIELDS = ("printer_model", "printer_variant", "nozzle_diameter", "printable_area",
+                  "printable_height", "bed_exclude_area", "min_layer_height", "max_layer_height")
 
 
 @lru_cache(maxsize=1)
@@ -56,6 +61,12 @@ def catalog():
     return dict(options=profiles()[0], recent=selected.get("machine",""), process=selected.get("process",""))
 
 
+def bundled_profiles():
+    # The web app uses a snapshot of stock Bambu profile names and dimensions.
+    data = read(Path(__file__).with_name("printers.json"))
+    return data["options"], data["machines"]
+
+
 def settings(params):
     machine, process = params.get("machine"), params.get("process")
     wall_generator = params.get("wall_generator", "arachne")
@@ -63,10 +74,10 @@ def settings(params):
         raise ValueError("Unknown wall generator")
     result = {"name":"project_settings","from":"project","version":"02.00.02.01",
               "filament_map":["1","1"],"different_settings_to_system":["layer_height;initial_layer_print_height","","",""]}
-    # A removable outer brim supports tall, upright prints without changing the mesh.
-    brim = params.get("brim", True)
+    result["enable_prime_tower"] = "1" if params.get("prime_tower", True) else "0"
+    brim = params.get("brim", params.get("photo_frame", False))
     result.update(brim_type="outer_only" if brim else "no_brim", brim_width="5" if brim else "0")
-    result["different_settings_to_system"][0] += ";brim_type;brim_width"
+    result["different_settings_to_system"][0] += ";enable_prime_tower;brim_type;brim_width"
     if wall_generator != "inherit":
         result["wall_generator"] = wall_generator
         result["different_settings_to_system"][0] += ";wall_generator"
@@ -83,7 +94,12 @@ def settings(params):
     if not machine and "nozzle" in params:
         result["nozzle_diameter"] = [str(nozzle)]
     if machine:
-        choices, machines, processes = profiles()
+        if sys.platform == "emscripten":
+            choices, machines = bundled_profiles()
+            compatible = [machine]
+        else:
+            choices, machines, processes = profiles()
+            compatible = processes.get(process, {}).get("compatible_printers", [machine])
         if machine not in choices or process not in choices[machine]["processes"]:
             raise ValueError("打印机和工艺不匹配，请重新选择")
         if "nozzle" in params and choices[machine]["nozzle"] != nozzle:
@@ -91,13 +107,11 @@ def settings(params):
         m = machines[machine]
         if len(m.get("nozzle_diameter", [])) == 2:
             result["filament_map"] = ["1", "2"]
-        proc = processes[process]
         result.update(printer_settings_id=machine, print_settings_id=process)
-        for key in ("printer_model","printer_variant","nozzle_diameter","printable_area",
-                    "printable_height","bed_exclude_area","min_layer_height","max_layer_height"):
+        for key in MACHINE_FIELDS:
             if key in m:
                 result[key] = m[key]
-        result["print_compatible_printers"] = proc.get("compatible_printers", [machine])
+        result["print_compatible_printers"] = compatible
         # Keep machine and process references local. Do not embed scripts or
         # copy inherited options that may have changed between Studio versions.
         suffix = m.get("default_filament_profile",[""])[0].partition(" @")[2]

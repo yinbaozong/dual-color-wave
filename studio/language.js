@@ -1,4 +1,5 @@
 const english = {
+  "擦拭塔": "Wipe tower",
   "碳纤维": "Carbon twill",
   "黑灰斜纹，两上两下错位交织。使用灰色和黑色耗材，图片会淡化。": "Two-over-two twill. Use gray and black filament. Image contrast is reduced.",
   "黑白照片": "Black & white",
