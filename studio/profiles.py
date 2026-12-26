@@ -61,10 +61,35 @@ def catalog():
     return dict(options=profiles()[0], recent=selected.get("machine",""), process=selected.get("process",""))
 
 
+SPEED_LIMITS = {
+    "outer_wall_speed": 80, "inner_wall_speed": 200, "travel_speed": 500,
+    "default_acceleration": 5000, "travel_acceleration": 5000,
+    "outer_wall_acceleration": 5000, "inner_wall_acceleration": 5000,
+}
+
+
+def limit_speeds(result, process):
+    for key, limit in SPEED_LIMITS.items():
+        values = process.get(key, [limit])
+        if not isinstance(values, list):
+            values = [values]
+        # A zero acceleration inherits the default. Keep slower preset values.
+        result[key] = []
+        for value in values:
+            try:
+                capped = float(value) > limit
+            except (ValueError, TypeError):
+                # Keep relative settings like "50%" in custom local presets.
+                capped = False
+            result[key].append(str(limit if capped else value))
+        result["different_settings_to_system"][0] += ";" + key
+
+
 def bundled_profiles():
     # The web app uses a snapshot of stock Bambu profile names and dimensions.
     data = read(Path(__file__).with_name("printers.json"))
-    return data["options"], data["machines"]
+    speeds = {k: data["speed_groups"][i] for k, i in data["speeds"].items()}
+    return data["options"], data["machines"], speeds
 
 
 def settings(params):
@@ -78,6 +103,8 @@ def settings(params):
     brim = params.get("brim", params.get("photo_frame", False))
     result.update(brim_type="outer_only" if brim else "no_brim", brim_width="5" if brim else "0")
     result["different_settings_to_system"][0] += ";enable_prime_tower;brim_type;brim_width"
+    result.update(skirt_loops="0", prime_tower_enable_framework="0")
+    result["different_settings_to_system"][0] += ";skirt_loops;prime_tower_enable_framework"
     if wall_generator != "inherit":
         result["wall_generator"] = wall_generator
         result["different_settings_to_system"][0] += ";wall_generator"
@@ -95,7 +122,7 @@ def settings(params):
         result["nozzle_diameter"] = [str(nozzle)]
     if machine:
         if sys.platform == "emscripten":
-            choices, machines = bundled_profiles()
+            choices, machines, processes = bundled_profiles()
             compatible = [machine]
         else:
             choices, machines, processes = profiles()
@@ -117,6 +144,7 @@ def settings(params):
         suffix = m.get("default_filament_profile",[""])[0].partition(" @")[2]
         if suffix:
             result["filament"] = "Generic PLA @" + suffix
+    limit_speeds(result, processes[process] if machine else {})
     result.update(layer_height=str(params["layer_height"]),
                   initial_layer_print_height=str(params.get("first_height") or params["layer_height"]))
     return result

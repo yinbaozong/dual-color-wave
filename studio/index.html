@@ -1,15 +1,17 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>织影 · 双头打印 · 双色纹理工作台</title><link rel="stylesheet" href="./style.css">
+<link rel="icon" href="data:,"><title>双色打印工作台</title><link rel="stylesheet" href="./style.css">
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
-<header><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#117966" stroke-width="3.3" stroke-linecap="round"><path d="M3 12Q9 3 18 9T33 6M3 20Q9 11 18 17T33 14M3 28Q9 19 18 25T33 22"/></svg><b>织影</b><span>双头打印 · 双色纹理工作台</span><div class="space"></div><button id="language" type="button">English</button><button id="help" data-i="help">使用指南</button><button class="primary" id="save" data-i="download" disabled>导出 3MF</button></header>
+<header><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#117966" stroke-width="3.3" stroke-linecap="round"><path d="M3 12Q9 3 18 9T33 6M3 20Q9 11 18 17T33 14M3 28Q9 19 18 25T33 22"/></svg><b>双色打印工作台</b><div class="space"></div><button id="language" type="button">English</button><button id="help" data-i="help">使用指南</button><button class="primary" id="save" data-i="download" disabled>导出 3MF</button></header>
 <main>
 <aside>
 <section><h3 data-i="cube">模型</h3>
 <button id="uploadModel" class="model-upload" type="button" data-i="upload">上传模型</button>
 <div class="preset-label">预设模型</div>
 <div id="templates" class="tabs"><button class="on">花瓶</button><button>旋纹笔筒</button><button>相框</button></div>
-<div id="frameOptions" hidden><label for="length">照片长边</label><select id="length"><option>60 mm</option><option selected>120 mm</option><option>150 mm</option><option>180 mm</option></select><small id="frameInfo"></small></div>
+<div id="frameOptions" hidden><label for="length">照片长边</label><select id="length"><option>60 mm</option><option selected>120 mm</option><option>150 mm</option><option>180 mm</option></select><small id="frameInfo"></small>
+<label id="braceOption" class="option" hidden><input type="checkbox" id="frame_braces">前后支脚</label>
+<small id="braceHelp" hidden>框高超过 150 mm。两侧各带一对三角支脚，前后各伸出 16 mm，与边框连成一体。</small></div>
 <label class="upload"><input hidden type="file" id="model" aria-label="替换模型" accept=".stl,.obj,.3mf"><img id="thumb" alt=""><div><strong id="mn">弧形花瓶.stl</strong><small id="dims">正在加载…</small></div><i data-i="replace"></i></label>
 <small id="suitability"></small>
 </section>
@@ -24,18 +26,22 @@
 <label class="paint"><input type="color" id="color1" value="#f9eed7">01　亮部<code></code></label>
 <label class="paint"><input type="color" id="color2" value="#123f48">02　暗部<code></code></label>
 <div id="gradient"></div>
-<small>每层一种颜色。双头机请将亮、暗耗材分别分配给两个喷头。</small></section>
+<small>每层一种颜色。耗材 1 用于亮部，耗材 2 用于暗部。</small></section>
 <section id="printer"><h3 data-i="adjust">打印机与工艺</h3>
 <label for="format">导出格式</label>
 <select id="format"><option value="generic">通用 3MF + 双色 STL</option><option value="bambu" selected>Bambu Studio 工程</option></select>
 <small id="formatHelp"></small>
+<label id="machineLabel" for="machine" hidden>打印机</label>
+<select id="machine" aria-label="打印机" hidden></select>
 <label for="nozzle">喷嘴直径</label>
 <select id="nozzle"><option value="0.2">0.2 mm</option><option value="0.4" selected>0.4 mm</option><option value="0.6">0.6 mm</option><option value="0.8">0.8 mm</option></select>
 <small id="nozzleHelp">切换喷嘴会重设纹理尺寸和建议层高，请与实际喷嘴核对。</small>
 <div id="wallSettings" hidden>
 <label class="option"><input type="checkbox" id="prime_tower" checked>擦拭塔</label>
 <label class="option"><input type="checkbox" id="brim">外侧防翘边 5 mm（Brim）</label>
-<details><summary>线宽与薄壁设置</summary>
+<small>速度上限（mm/s）　外墙 80 · 内墙 200 · 空驶 500<br>常规加速度上限 5000 mm/s²</small>
+<details><summary>工艺与线宽</summary>
+<select id="process" aria-label="工艺" hidden></select>
 <label for="line_width">标称线宽 (mm)</label><input id="line_width" type="number" class="num" min=".32" max=".64" step=".01" value=".5">
 <label for="wall_generator">墙生成器</label>
 <select id="wall_generator"><option value="inherit">沿用切片工艺</option><option value="arachne" selected>Arachne · 可变线宽</option><option value="classic">Classic · 固定线宽</option></select>
@@ -44,8 +50,6 @@
 <label class="option"><input type="checkbox" id="gap_filter">过滤微小间隙填充</label>
 <small id="gapNote"></small></details>
 </div>
-<label id="machineLabel" for="machine" hidden>打印机</label>
-<select id="machine" aria-label="打印机" hidden></select><select id="process" aria-label="工艺" hidden></select>
 <div id="print"></div><small id="layerGuide" role="status"></small><small id="changes"></small></section>
 <button id="example" data-i="reset">恢复示例</button>
 </aside>
@@ -67,7 +71,7 @@
 <div class="row"><label><input type="checkbox" id="flip_u">水平翻转</label><label><input type="checkbox" id="flip_v">垂直翻转</label></div>
 </section>
 <section><h3 data-i="wave">表面纹理</h3>
-<div id="pitch" class="recipes"><button>精细</button><button>均衡</button><button>质感</button><button>粗织</button></div><small id="pitchNote"></small>
+<div id="pitch" class="recipes"><button></button><button></button><button></button><button></button></div><small id="pitchNote"></small>
 <div id="style"></div><small id="styleHelp"></small>
 <div class="recipes"><button id="wide" type="button">宽波编织</button><button id="tuft" type="button">长绒下垂</button></div>
 <figure id="swatch" tabindex="0">
@@ -75,7 +79,7 @@
 <canvas width="600" height="276" id="sample"></canvas>
 <figcaption id="sampleCaption"></figcaption></figure>
 
-<div id="surface"></div><small id="caution"></small></section>
+<small id="reliefGuide"></small><div id="surface"></div><small id="caution"></small></section>
 </aside></main>
 <dialog><button data-i="close" title="关闭" aria-label="关闭" onclick="this.parentNode.close()"></button><h2>从贴图到打印</h2>
 <p>点击或拖放替换模型和图片。支持 STL、OBJ、3MF 几何，以及 PNG、JPEG、BMP、WebP 等位图。透明背景按白色处理。</p>

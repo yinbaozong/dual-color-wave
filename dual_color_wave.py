@@ -36,7 +36,7 @@ from typing import Callable
 
 import numpy as np
 import trimesh
-from shapely.geometry import Polygon, LineString
+from shapely.geometry import Polygon, LineString, box
 from shapely.ops import polygonize, unary_union
 from PIL import Image, ImageDraw, ImageFont
 
@@ -458,6 +458,12 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
                     shape = poly
                     disp *= 0
             shape = simplify_outline(shape, .023 + .055*nozzle*p["smoothing"])
+            if photo and height > 150.0001 and p.get("frame_braces", True) and zc < 36:
+                # Taper four 1.6 mm ribs down the outer border, clear of the bevel.
+                reach = 2 + 16*(1-zc/36)
+                x = bounds[1, 0]-1
+                feet = [box(side*x-.8, -reach, side*x+.8, reach) for side in (-1, 1)]
+                shape = unary_union([shape, *feet])
             outer = np.asarray(shape.exterior.coords)
             holes = [np.asarray(ring.coords) for ring in shape.interiors]
             seg = layer_mesh(outer, holes, z0, z1)

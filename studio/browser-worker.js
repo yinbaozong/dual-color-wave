@@ -37,6 +37,7 @@ def run_export(fields_json):
     params.update({key:fields[key] for key in ("mapping","planar_axis","color1","color2","texture","format")})
     params.update({key:key in fields for key in ("photo_frame","flip_u","flip_v","invert","gap_filter")})
     params["brim"] = fields.get("brim", "1" if params["photo_frame"] else "0") != "0"
+    params["frame_braces"] = fields.get("frame_braces", "1") != "0"
     params["prime_tower"] = fields.get("prime_tower", "1") != "0"
     params.update(machine=fields.get("machine"), process=fields.get("process"))
     params["wall_generator"] = fields.get("wall_generator", "arachne")

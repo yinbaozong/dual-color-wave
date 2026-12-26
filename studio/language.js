@@ -1,10 +1,15 @@
 const english = {
+  "前后支脚": "Front and rear feet",
+  "框高超过 150 mm。两侧各带一对三角支脚，前后各伸出 16 mm，与边框连成一体。": "Over 150 mm tall. Integral triangular feet extend 16 mm forward and back at both edges.",
+  "工艺与线宽": "Process and line width",
+  "速度上限（mm/s）　外墙 80 · 内墙 200 · 空驶 500": "Speed caps (mm/s) · Outer 80 · Inner 200 · Travel 500",
+  "常规加速度上限 5000 mm/s²": "Default acceleration cap 5000 mm/s²",
   "擦拭塔": "Wipe tower",
   "碳纤维": "Carbon twill",
   "黑灰斜纹，两上两下错位交织。使用灰色和黑色耗材，图片会淡化。": "Two-over-two twill. Use gray and black filament. Image contrast is reduced.",
   "黑白照片": "Black & white",
   "米白与墨青": "Ivory & teal",
-  "每层一种颜色。双头机请将亮、暗耗材分别分配给两个喷头。": "One color per layer. Assign light and dark to separate nozzles on dual-head printers.",
+  "每层一种颜色。耗材 1 用于亮部，耗材 2 用于暗部。": "One color per layer. Use slot 1 for highlights and slot 2 for shadows.",
   "外侧防翘边 5 mm（Brim）": "5 mm outer brim",
   "线宽与薄壁设置": "Line width and thin walls",
   "黑白照片建议先平视，再从上下比较。凸起的线条会遮住相邻层，俯仰时明暗可能变化。若画面偏黑，先核对层高，再把灰度校正调到 0.85 试试。": "View monochrome prints straight on, then from above and below. Raised lines can hide neighboring layers and change the tone. If too dark, check your layer height and try gamma 0.85.",
@@ -66,9 +71,7 @@ const english = {
   "绒毛下垂感": "Fur droop",
   "增大后凸起峰顶更宽、更圆，间距保持原值。": "Broaden and round the peaks at the same spacing.",
   "让绒毛凸起朝下逐层收尾。仅在绒毛纹理中生效。": "Taper the tufts downward across layers. Applies to Fur.",
-  "织影 · 双头打印 · 双色纹理工作台": "Dual Color Wave · Dual-Nozzle Texture Studio",
-  "织影": "Dual Color Wave",
-  "双头打印 · 双色纹理工作台": "Dual-Nozzle Texture Studio",
+  "双色打印工作台": "Dual Color Print Studio",
   "使用指南": "Guide",
   "导出 3MF": "Export 3MF",
   "模型": "Model",
@@ -212,7 +215,7 @@ export function bindLanguage(button, onChange) {
   }
   function update() {
     document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
-    document.title = tr('织影 · 双头打印 · 双色纹理工作台');
+    document.title = tr('双色打印工作台');
     for (const [node, key] of staticText) node.textContent = tr(key);
     for (const [element, name, key] of staticAttributes) element.setAttribute(name, tr(key));
     button.textContent = language === 'en' ? '中文' : 'English';

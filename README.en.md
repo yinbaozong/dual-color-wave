@@ -1,8 +1,8 @@
-# Dual Color Wave
+# Dual Color Print Studio
 
 [简体中文](README.md) · [English](README.en.md) · [Open the studio](https://yinbaozong.github.io/dual-color-wave/)
 
-**Project an image onto a vase, sculpture, or other 3D model and print its tones with two filaments.** Each layer uses one filament, alternating between light and dark. The image controls small changes to the outer contours. Viewed from the side, the relative area of the two colors creates the impression of intermediate tones. With ivory and dark blue, for example, the sky can look mostly ivory while trees appear mostly dark blue.
+**Print a photo on a standing panel or the side of a model using two filaments.** Choose a model, add an image, preview the result and export a two-color 3MF. Alternating light and dark layers use relief to control the visible tones.
 
 [![Tests](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml/badge.svg)](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -20,7 +20,14 @@
 - **Vase and Pen cup** suit wraparound art. The 96 mm cup has a twisted exterior, circular bore and 2 mm base. You can also upload a model.
 - **Frame** fits the image aspect ratio. Select a 60, 120, 150 or 180 mm long edge. A 3 mm border surrounds the image on each side. Only the front panel receives relief. Print upright. The panel is 3 mm thick and the frame is 4 mm thick. Photo frame projects enable a 5 mm outer brim by default. For generic files, enable it in your slicer.
 - **Gray test chart** gives a repeatable comparison. Try the frame at 1 and 2.5 mm pitch with the other settings unchanged. Count distinguishable tones in the 11 steps, inspect sphere shading and compare horizontal and vertical bars. This is a relative test, without photometric calibration.
-- **Fine 1 / Balanced 1.6 / Bold 2.5 / Chunky 4.8 mm** control wave spacing. Very dense ridges may be lost to smoothing or nozzle width. The frame uses uniform X spacing while curved objects use angular spacing. Height determines how many light and dark layer pairs can be printed.
+- **Fine Ridge** offers 1, 1.4, 1.6 and 2.5 mm pitches with a 0.4 mm nozzle. Start at 1.4 mm for a photo. Pitch controls the distance between peaks. Choose Smooth to remove the periodic ridges.
+- **Carbon twill** starts at a 4.8 mm repeat, 1.2 mm cells and 0.48 mm relief. Try a 3.2 mm repeat for a tighter weave. Type directly into the numeric fields. Relief limits follow pitch and nozzle size.
+
+### Tall frames and image orientation
+
+Keep the long edge of a landscape photo on the bed for stability. To change the direction of the printed lines, rotate the source by 90° before loading the frame and regenerate the parts. Above 150 mm overall height, the frame defaults to four integral triangular feet 1.6 mm thick and 36 mm high. They extend 16 mm forward and back, giving a 36 mm footprint. Disable them for wall mounting.
+
+For filming, try a rounded storage box with a portrait, a cylindrical lampshade with a skyline or a curved desk sign with a silhouette. Continuous walls keep subjects legible across viewing angles.
 
 ## Slicer setup
 
@@ -29,7 +36,9 @@
 | **Generic 3MF + two STLs** | Use your printer's slicer preset. This option works with the generic workflow for Creality and other brands. If the slicer drops the 3MF color assignments, import both STLs together as two parts of one object and assign the filaments individually. | Set both layer heights manually. Preserve the scale, orientation, and relative position of the parts. |
 | **Bambu Studio project** | Open as a project and verify light filament 1 and dark filament 2. | Verify the printer and process settings in the slicer. The local Windows studio can read saved Bambu Studio presets. Recheck both layer heights after changing the process preset. |
 
-Bambu Studio projects default to Arachne, an enabled wipe tower, and a nominal width of 1.25 times the nozzle diameter (0.5 mm for a 0.4 mm nozzle). The browser remembers the last printer selected. The slicer varies actual widths. Generic exports leave printer, nozzle and process settings to your slicer.
+The web studio starts with A1, a 0.4 mm nozzle and 0.28 mm layers. Choose A1, H3C, P2S or X2D and select the nozzle separately. Your browser remembers the selection. Web profiles update with site releases. The Windows app reads installed profiles at startup.
+
+Bambu projects enable Arachne and a wipe tower with a nominal 0.5 mm width for the 0.4 mm nozzle. Outer wall, inner wall and travel speeds are capped at 80, 200 and 500 mm/s respectively. Default acceleration is capped at 5000 mm/s². Lower preset values take precedence. Generic exports use your slicer settings.
 
 With a 0.4 mm nozzle the default is **0.28 mm regular layers and a 0.20 mm first layer**. Match these in the slicer, disable adaptive layers, and place the base on the build plate. Supported heights depend on your nozzle. If you change a height, export again so the slice planes stay aligned with the color boundaries.
 
@@ -48,7 +57,7 @@ The starting values below assume a **0.4 mm nozzle**. The detail view uses a gra
 | Fine Ridge | 0.32 | 1.6 | 70% | — | 45% |
 | Fur / Apply thin cup settings | 0.52 | 4.8 | 70% | 35% | 65% |
 | Wide weave | 0.72 | 6.0 | 95% | — | 65% |
-| Long tufts | 0.96 | 5.6 | 90% | 90% | 55% |
+| Long tufts | 0.80 | 5.6 | 90% | 90% | 55% |
 
 **Inspect the sliced paths by feature type.** For sharp turns along a continuous wall, increase pitch. Smoothing is set by the preset. A circular Gaussian filter smooths the added relief relative to nozzle diameter, softening fine details. Isolated strokes between walls can be gap fill, solid infill or floating shells. For thin vessels use Apply thin cup settings in Bambu mode to select Arachne and the Fur recipe. Try two wall loops in the slicer. Filter tiny gap fills sets a threshold of twice the nozzle diameter for gap fill only. It may leave voids. Leave it off for sealed or load-bearing parts. Print a small test before using deep relief.
 

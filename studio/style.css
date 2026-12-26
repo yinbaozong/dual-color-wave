@@ -77,3 +77,42 @@ article{isolation:isolate;position:relative;overflow:hidden;background:radial-gr
 #wallSettings summary{color:var(--a);font-size:13px;cursor:pointer;margin:10px 0}
 #pitch[hidden],#pitchNote[hidden]{display:none}
 #printer #machineLabel[hidden]{display:none}
+
+/* Translucent workspace panels over a pale mineral background. */
+body{
+ background:radial-gradient(ellipse at 8% 0%,#cce6e1,transparent 50%),
+            radial-gradient(ellipse at 95% 70%,#c9dded,transparent 54%),#edf3f1;
+ --line:#bfd2ce90;
+}
+header,aside,.modes,#tools,.full{
+ background:rgba(255,255,255,.76);
+ backdrop-filter:blur(18px) saturate(120%);
+ box-shadow:inset 0 1px 1px #fff,0 4px 18px #0e463d0a;
+}
+header{border-bottom:1px solid #fff9}
+header b{font-size:20px;letter-spacing:1px;color:#133f39}
+article{background:radial-gradient(ellipse at 50% 42%,#ffffffdb,#f7fbfa42 75%)}
+.modes,#tools,.full{border:1px solid #fff;box-shadow:0 6px 22px #234a4514}
+.upload,.paint,#swatch,select,#style button{background-color:#ffffffa8;border-color:#cadaD7}
+.primary{background:linear-gradient(125deg,#098875,#036657);box-shadow:0 3px 10px #00685c26}
+.primary:hover{background:#066258}
+small{color:#546966}
+.control output{display:flex;align-items:center;gap:3px;padding:0 6px;background:#fff9;border:1px solid #cbded9}
+.control output:focus-within{outline:2px solid #148474}
+.control .exact{cursor:text;background:transparent;width:66px;border:0;color:#125047;text-align:right;font:inherit;font-variant-numeric:tabular-nums;padding:4px 0;outline:0}
+.control input[type=range]{touch-action:pan-y}
+#braceOption[hidden]{display:none}
+#printer #machine{margin-top:0}
+#frameOptions .option{font-size:13px}
+@media(min-width:921px){
+ main{gap:0;padding:12px}
+ aside{border:1px solid #ffffffb3;border-radius:16px}
+ article{border-radius:20px;margin:0 6px}
+}
+@media(max-width:540px){
+ header b{font-size:14px;letter-spacing:0}
+ header>svg{display:none}
+ header{gap:3px;padding:0 6px}
+ header button{font-size:12px;padding:6px}
+}
+#reliefGuide{padding:8px 10px;background:#e5f3efad;border-radius:8px;color:#306154}
