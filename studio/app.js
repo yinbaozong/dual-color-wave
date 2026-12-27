@@ -54,7 +54,7 @@ const surfaces=[
  ['smooth','平滑',.3,2,'沿灰度连续起伏，不添加周期纹路。'],
  ['micro','微凸',.32,1.6,'细密直纹，适合照片和浅浮雕。'],
  ['fur','绒毛',.52,4.8,'逐层错开短波峰，形成细碎的绒毛感。'],
- ['braid','编织',.6,5.2,'波峰左右摆动，形成连续交织的弧线。'],
+ ['diamond','菱格',.55,5.2,'交叉的斜纹围出菱形，适合表现规则的几何质感。'],
  ['scale','鱼鳞',.32,4.5,'成排弧纹层叠，适合曲面容器。'],
  ['pearl','珠点',.4,4.2,'在间隔的层上形成错落圆点。'],
  ['chevron','人字',.32,3.8,'反复改变纹路方向，形成折线。'],
@@ -106,7 +106,7 @@ surfaces.forEach(([key,label,,,description],i)=>{
   for(let x=0;x<=80;x++){
    const a=x*.39,h=y*.31
    let t=i===0?0:i===2?.7:1
-   let v=[Math.cos(h),Math.sin(a),Math.sin(a+2*Math.sin(y*7.3)+Math.cos(x)),Math.sin(a+1.6*Math.sin(h*.6)),Math.sin(a+2.2*Math.abs(Math.cos(h*.5))),2*(.5+.5*Math.sin(a)*Math.cos(h*.5))**2-1,Math.sin(a+2.4*Math.asin(Math.sin(h*.5))),Math.sin(a+3.4*Math.sin(h*.55))][i]
+   let v=[Math.cos(h),Math.sin(a),Math.sin(a+2*Math.sin(y*7.3)+Math.cos(x)),Math.sin(a)*Math.cos(h),Math.sin(a+2.2*Math.abs(Math.cos(h*.5))),2*(.5+.5*Math.sin(a)*Math.cos(h*.5))**2-1,Math.sin(a+2.4*Math.asin(Math.sin(h*.5))),Math.sin(a+3.4*Math.sin(h*.55))][i]
    path+=(x?'L':'M')+x+' '+(y+1+v*t*2).toFixed(2)
   }
   svg+='<path d="'+path+'" fill="none" stroke="#24675e" stroke-width="1.05"/>'
@@ -117,7 +117,7 @@ surfaces.forEach(([key,label,,,description],i)=>{
 })
 $('styleHelp').textContent=surfaces[1][4]
 hint($('swatch'),'橙色标记处从侧面看，虚线是原墙面。线条越过虚线越远，凸起越明显。')
-hint($('wide'),'宽而圆的编织弧线，适合曲面。')
+hint($('wide'),'用更宽的菱格突出曲面纹理。')
 hint($('tuft'),'高外凸、强下垂的实验纹理。先试印一小段。')
 hint($('thinWall'),'为薄壁杯应用绒毛、平滑和可变线宽。建议在切片器里试两圈墙。')
 const nozzleHeights={'0.2':[.12,.12],'0.4':[.28,.2],'0.6':[.32,.24],'0.8':[.4,.32]}
@@ -283,17 +283,20 @@ function rememberPrinter(){
   // Printing is still available when browser storage is disabled.
  }
 }
-const commonModels=['A1','H3C','P2S','X2D'].map(name=>'Bambu Lab '+name)
 function printerList(selected){
  const machine=$('machine')
  machine.replaceChildren()
- const models=new Set(commonModels)
- if(options[selected])models.add(options[selected].model)
+ const models=[...new Set(Object.values(options).map(profile=>profile.model))].sort()
  for(const model of models){
   const keys=Object.keys(options).filter(key=>options[key].model===model)
   const exact=keys.find(key=>key===model+' '+$('nozzle').value+' nozzle')
   const key=options[selected]?.model===model?selected:exact||keys.find(k=>options[k].nozzle===+$('nozzle').value)
-  if(key)machine.add(new Option(model.replace('Bambu Lab ',''),key))
+  // Keep every model visible. If this nozzle variant is absent, selecting the model
+  // uses its 0.4 mm variant or the closest available size.
+  const fallback=keys.find(k=>options[k].nozzle===referenceNozzle)
+   ||keys.reduce((a,b)=>Math.abs(options[a].nozzle-referenceNozzle)<=Math.abs(options[b].nozzle-referenceNozzle)?a:b)
+  const label=model.replace('Bambu Lab ','')
+  machine.add(new Option(key?label:`${label} · ${options[fallback].nozzle} mm`,key||fallback))
  }
  if(options[selected])machine.value=selected
 }
@@ -310,6 +313,12 @@ async function initProfiles(){
  setProcesses();changeFormat()
 }
 $('machine').onchange=()=>{
+ const selected=$('machine').value
+ const nozzle=String(options[selected].nozzle)
+ if(nozzle!==$('nozzle').value){
+  chooseNozzle(nozzle)
+  printerList(selected)
+ }
  rememberPrinter()
  setProcesses();sync()
 }
@@ -443,7 +452,6 @@ float attenuation=1.-smoothstep(.12,.84,fwidth(z));
 float detail=1.-smoothstep(1.,5.,fwidth(phase));
 float h=6.2831853*pos.z/wavelength;
 float fly=sin(13.*theta+h*.5)*.65+1.5*sin(h);
-if(kind==3.)phase+=1.6*sin(h*.6);
 if(kind==4.)phase+=2.2*abs(cos(h*.5));
 if(kind==6.)phase+=2.4*asin(sin(h*.5));
 if(kind==7.)phase+=3.4*sin(h*.55+(photo>0.?0.:3.*theta));
@@ -452,6 +460,7 @@ phase+=offset*attenuation;
 float pattern=phase+fuzz*fly;
 float peakHeight=pow(.5+.5*sin(pattern),mix(1.+1.5*fuzz,.65,roundness));
 if(kind==0.)peakHeight=.5;
+if(kind==3.)peakHeight=pow(.5+.5*sin(phase)*cos(h),1.6-roundness);
 if(kind==5.)peakHeight=pow(.5+.5*sin(phase)*cos(h*.5),3.-1.5*roundness);
 if(kind==8.){
  float row=floor(2.*h/3.14159265);
@@ -636,6 +645,11 @@ function updateGuide(){
  $('frameInfo').textContent=tr('画芯','Print')+' '+(size.x-6).toFixed(1)+' × '+h.toFixed(1)+' mm · '+tr('边宽 3 mm · 板厚 3 mm · 框厚 4 mm')
  $('mapping').hidden=template===frameTemplate
  $('frameOptions').hidden=template!==frameTemplate
+ const photo=template===frameTemplate
+ $('speedNote').textContent=photo
+  ?tr('相框限速 · 外墙 80、内墙 200、空驶 500 mm/s · 加速度上限 5000 mm/s²')
+  :tr('速度和加速度沿用所选切片工艺。')
+ $('textureNotice').hidden=styleIndex!==8
  const braced=template===frameTemplate&&size.z>150.0001&&$('frame_braces').checked
  $('braceHelp').hidden=!braced
  if(model){

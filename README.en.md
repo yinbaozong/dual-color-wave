@@ -12,7 +12,7 @@
 
 1. **Open the studio.** A photo frame and landscape are loaded by default. Use the language button in the header to switch between English and Simplified Chinese. The online version downloads a browser runtime on first use and processes models and images on your device.
 2. **Replace the model and image.** Drop a watertight STL, OBJ, or 3MF and a bitmap such as PNG, JPEG, BMP, or WebP. Color images are converted to grayscale and transparency is treated as white. Try Cylindrical for vessels and Front or Side projection for flatter objects.
-3. **Adjust the layout and texture.** Left drag orbits, right drag pans, and scrolling zooms. Select the four-arrow tool to move the image directly. Adjust offsets, scale, rotation, gamma and contrast. Choose Smooth, Fine Ridge, Fur, Weave, Scales, Pearls, Chevron, Ripples or Carbon Twill. Each preset has a swatch and a hover description.
+3. **Adjust the layout and texture.** Left drag orbits, right drag pans, and scrolling zooms. Select the four-arrow tool to move the image directly. Adjust offsets, scale, rotation, gamma and contrast. Choose Smooth, Fine Ridge, Fur, Diamond, Scales, Pearls, Chevron, Ripples or Carbon Twill. Each preset has a swatch and a hover description.
 4. **Choose two colors and export.** Color 1 represents the light parts of the image and color 2 represents the dark parts. Select Exported Mesh to inspect the generated geometry, then set up both filaments in your slicer.
 
 ## Choose a model and pitch
@@ -36,9 +36,9 @@ For filming, try a rounded storage box with a portrait, a cylindrical lampshade 
 | **Generic 3MF + two STLs** | Use your printer's slicer preset. This option works with the generic workflow for Creality and other brands. If the slicer drops the 3MF color assignments, import both STLs together as two parts of one object and assign the filaments individually. | Set both layer heights manually. Preserve the scale, orientation, and relative position of the parts. |
 | **Bambu Studio project** | Open as a project and verify light filament 1 and dark filament 2. | Verify the printer and process settings in the slicer. The local Windows studio can read saved Bambu Studio presets. Recheck both layer heights after changing the process preset. |
 
-The web studio starts with A1, a 0.4 mm nozzle and 0.28 mm layers. Choose A1, H3C, P2S or X2D and select the nozzle separately. Your browser remembers the selection. Web profiles update with site releases. The Windows app reads installed profiles at startup.
+The web studio starts with A1, a 0.4 mm nozzle and 0.28 mm layers. Choose from the bundled printer catalog and select the nozzle separately. Models include the A1 mini, H2D, H2S and X2D. Your browser remembers the selection. Web profiles update with site releases. The Windows app reads installed profiles at startup.
 
-Bambu projects enable Arachne and a wipe tower with a nominal 0.5 mm width for the 0.4 mm nozzle. Outer wall, inner wall and travel speeds are capped at 80, 200 and 500 mm/s respectively. Default acceleration is capped at 5000 mm/s². Lower preset values take precedence. Generic exports use your slicer settings.
+Bambu projects enable Arachne and a wipe tower with a nominal 0.5 mm width for the 0.4 mm nozzle. For photo frames, outer wall, inner wall and travel speeds are capped at 80, 200 and 500 mm/s respectively. Default acceleration is capped at 5000 mm/s². Lower preset values take precedence. Other models use the selected preset speeds and acceleration. Generic exports use your slicer settings.
 
 With a 0.4 mm nozzle the default is **0.28 mm regular layers and a 0.20 mm first layer**. Match these in the slicer, disable adaptive layers, and place the base on the build plate. Supported heights depend on your nozzle. If you change a height, export again so the slice planes stay aligned with the color boundaries.
 
@@ -56,7 +56,7 @@ The starting values below assume a **0.4 mm nozzle**. The detail view uses a gra
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Fine Ridge | 0.32 | 1.6 | 70% | — | 45% |
 | Fur / Apply thin cup settings | 0.52 | 4.8 | 70% | 35% | 65% |
-| Wide weave | 0.72 | 6.0 | 95% | — | 65% |
+| Coarse diamond | 0.72 | 6.0 | 95% | — | 65% |
 | Long tufts | 1.20 | 5.6 | 90% | 90% | 55% |
 
 **Inspect the sliced paths by feature type.** For sharp turns along a continuous wall, increase pitch. Smoothing is set by the preset. A circular Gaussian filter smooths the added relief relative to nozzle diameter, softening fine details. Isolated strokes between walls can be gap fill, solid infill or floating shells. For thin vessels use Apply thin cup settings in Bambu mode to select Arachne and the Fur recipe. Try two wall loops in the slicer. Filter tiny gap fills sets a threshold of twice the nozzle diameter for gap fill only. It may leave voids. Leave it off for sealed or load-bearing parts. Print a small test before using deep relief.

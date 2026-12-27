@@ -68,8 +68,12 @@ SPEED_LIMITS = {
 }
 
 
-def limit_speeds(result, process):
+def write_motion_settings(result, process, photo_frame):
     for key, limit in SPEED_LIMITS.items():
+        # Bambu Studio uses generic fallback speeds for sparse projects, even
+        # when print_settings_id names a preset. Include the actual values.
+        if not photo_frame and key not in process:
+            continue
         values = process.get(key, [limit])
         if not isinstance(values, list):
             values = [values]
@@ -77,7 +81,7 @@ def limit_speeds(result, process):
         result[key] = []
         for value in values:
             try:
-                capped = float(value) > limit
+                capped = photo_frame and float(value) > limit
             except (ValueError, TypeError):
                 # Keep relative settings like "50%" in custom local presets.
                 capped = False
@@ -144,7 +148,7 @@ def settings(params):
         suffix = m.get("default_filament_profile",[""])[0].partition(" @")[2]
         if suffix:
             result["filament"] = "Generic PLA @" + suffix
-    limit_speeds(result, processes[process] if machine else {})
+    write_motion_settings(result, processes[process] if machine else {}, params.get("photo_frame", False))
     result.update(layer_height=str(params["layer_height"]),
                   initial_layer_print_height=str(params.get("first_height") or params["layer_height"]))
     return result

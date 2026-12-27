@@ -6,7 +6,7 @@ function ridge(p,phase,z){
  const h=tau*z/p.wavelength
  const r=p.roundness
  if(p.kind===0)return .5
- if(p.kind===3)phase+=1.6*sin(h*.6)
+ if(p.kind===3)return (.5+.5*sin(phase)*cos(h))**(1.6-r)
  if(p.kind===4)phase+=2.2*abs(cos(h*.5))
  if(p.kind===5)return (.5+.5*sin(phase)*cos(h*.5))**(3-1.5*r)
  if(p.kind===6)phase+=2.4*Math.asin(sin(h*.5))

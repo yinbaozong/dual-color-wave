@@ -200,6 +200,18 @@ class TestGenerate(unittest.TestCase):
         mesh = trimesh.load(stats["outputs"]["wave_white"]["path"])
         self.assertEqual(len(mesh.section(plane_normal=[0,0,1], plane_origin=[0,0,5.]).discrete), 2)
 
+    def test_speed_caps_apply_only_to_photo_frames(self):
+        from studio.profiles import SPEED_LIMITS, write_motion_settings
+
+        preset = {key: [str(limit+10), str(limit-10)] for key, limit in SPEED_LIMITS.items()}
+        regular = {"different_settings_to_system": [""]}
+        photo = {"different_settings_to_system": [""]}
+        write_motion_settings(regular, preset, photo_frame=False)
+        write_motion_settings(photo, preset, photo_frame=True)
+        for key, limit in SPEED_LIMITS.items():
+            self.assertEqual(regular[key], preset[key])
+            self.assertEqual(photo[key], [str(limit), str(limit-10)])
+
     def test_pattern_geometry_and_layer_settings(self):
         from zipfile import ZipFile
         import json

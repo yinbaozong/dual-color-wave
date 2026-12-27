@@ -39,7 +39,7 @@
 <div id="wallSettings" hidden>
 <label class="option"><input type="checkbox" id="prime_tower" checked>擦拭塔</label>
 <label class="option"><input type="checkbox" id="brim">外侧防翘边 5 mm（Brim）</label>
-<small>速度上限（mm/s）　外墙 80 · 内墙 200 · 空驶 500<br>常规加速度上限 5000 mm/s²</small>
+<small id="speedNote"></small>
 <details><summary>工艺与线宽</summary>
 <select id="process" aria-label="工艺" hidden></select>
 <label for="line_width">标称线宽 (mm)</label><input id="line_width" type="number" class="num" min=".32" max=".64" step=".01" value=".5">
@@ -73,13 +73,13 @@
 <section><h3 data-i="wave">表面纹理</h3>
 <div id="pitch" class="recipes"><button></button><button></button><button></button><button></button></div><small id="pitchNote"></small>
 <div id="style"></div><small id="styleHelp"></small>
-<div class="recipes"><button id="wide" type="button">宽波编织</button><button id="tuft" type="button">长绒下垂</button></div>
+<div class="recipes"><button id="wide" type="button">粗菱格</button><button id="tuft" type="button">长绒下垂</button></div>
 <figure id="swatch" tabindex="0">
 <div><b>纹理近看</b><span id="swatchScale"></span></div>
 <canvas width="600" height="276" id="sample"></canvas>
 <figcaption id="sampleCaption"></figcaption></figure>
 
-<small id="reliefGuide"></small><div id="surface"></div><small id="caution"></small></section>
+<small id="textureNotice" class="warn" role="status" hidden>碳纤维会压低图片对比度，照片和小字会变得更难看清。主要想保留图案时，请选微凸。</small><small id="reliefGuide"></small><div id="surface"></div><small id="caution"></small></section>
 </aside></main>
 <dialog><button data-i="close" title="关闭" aria-label="关闭" onclick="this.parentNode.close()"></button><h2>从贴图到打印</h2>
 <p>点击或拖放替换模型和图片。支持 STL、OBJ、3MF 几何，以及 PNG、JPEG、BMP、WebP 等位图。透明背景按白色处理。</p>
