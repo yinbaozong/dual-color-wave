@@ -24,22 +24,21 @@ function loft(rings){
 }
 
 export function vase(){
- // Radii sampled at 1 mm intervals from the original demo vase.
- const radii=[
-  16.0, 16.7151, 17.4063, 18.0, 18.5246, 19.0557, 19.59, 20.1241, 20.6548, 21.1788, 21.6929, 22.1936,
-  22.6778, 23.1422, 23.5834, 23.9982, 24.3832, 24.7353, 25.0511, 25.3274, 25.5607, 25.748, 25.8858, 25.9709,
-  26.0, 25.9859, 25.9453, 25.8811, 25.7959, 25.6926, 25.5739, 25.4425, 25.3013, 25.1528, 25.0, 24.8062,
-  24.5374, 24.2, 23.8006, 23.3454, 22.8411, 22.294, 21.7107, 21.0975, 20.461, 19.8076, 19.1437, 18.4759,
-  17.8106, 17.1542, 16.5132, 15.894, 15.3032, 14.7472, 14.2324, 13.7653, 13.3523, 13.0, 12.6692, 12.3277,
-  11.9923, 11.6801, 11.4079, 11.1926, 11.051, 11.0, 11.0204, 11.0853, 11.1999, 11.3697, 11.6
- ]
- const ring=(z,r)=>Array.from({length:144},(_,i)=>{
-  const a=i*Math.PI/72
-  return [r*Math.cos(a),r*Math.sin(a),z]
+ // An oval body with a low foot, a broad shoulder and a slightly flared lip.
+ const height=115, base=2.2, wall=1.45
+ const radius=z=>{
+  const t=z/height
+  return 24+10*Math.sin(Math.PI*t)**1.35-2.2*Math.sin(2*Math.PI*t)
+    +2.8*Math.exp((t-1)/.046)+1.5*Math.exp(-z/2.8)
+ }
+ const ring=(z,offset)=>Array.from({length:144},(_,i)=>{
+  const a=i*Math.PI/72,r=radius(z)-offset
+  return [r*Math.cos(a),.83*r*Math.sin(a),z]
  })
- const outside=radii.map((r,z)=>ring(z,r))
- const inside=radii.slice(1).map((r,i)=>ring(i+1,r-1)).reverse()
- return loft([...outside,...inside,ring(.6,15)])
+ const heights=Array.from({length:116},(_,z)=>z)
+ const outer=heights.map(z=>ring(z,0))
+ const inner=heights.filter(z=>z>base).reverse().map(z=>ring(z,wall))
+ return loft([...outer,...inner,ring(base,wall)])
 }
 
 export function frame(ratio,longSide){
@@ -53,13 +52,17 @@ export function frame(ratio,longSide){
 }
 
 export function penCup(){
- // Shallow scallops with a gently twisting waist, circular inner bore.
- const ring=(z,r,depth=0)=>Array.from({length:144},(_,i)=>{
-  const a=i*Math.PI/72,d=r+depth*Math.cos(8*a-z*.037)
-  return [d*Math.cos(a),d*Math.sin(a),z]
+ // Follow the same shallow twist inside and outside to keep the wall uniform.
+ const height=96, base=1.8, wall=1.85
+ const ring=(z,offset)=>Array.from({length:144},(_,i)=>{
+  const a=i*Math.PI/72
+  const r=37-.9*Math.sin(Math.PI*z/height)+.48*Math.cos(8*a-z*.037)-offset
+  return [r*Math.cos(a),r*Math.sin(a),z]
  })
- const rings=Array.from({length:41},(_,i)=>ring(i*2.4,34-2*Math.sin(i*Math.PI/40),.48))
- return loft([...rings,ring(96,29.5),ring(2,29.5)])
+ const heights=Array.from({length:41},(_,i)=>i*2.4)
+ const outer=heights.map(z=>ring(z,0))
+ const inner=heights.slice(1).reverse().map(z=>ring(z,wall))
+ return loft([...outer,...inner,ring(base,wall)])
 }
 
 // Deterministic 8-bit test target: steps, ramp, sphere, frequency bars.

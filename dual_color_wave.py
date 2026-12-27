@@ -289,6 +289,28 @@ def layer_mesh(outer, holes, bottom, top):
     return trimesh.util.concatenate(parts) if len(parts)>1 else parts[0]
 
 
+def frame_brace_sections(bounds, middle, first_block, nozzle):
+    """Four removable feet, with two thin snap tabs per foot."""
+    if middle >= 32:
+        return []
+    face = float(bounds[1, 1])
+    inner = face + .8
+    reach = face + 16 - 13.4*middle/32
+    rib_center = float(bounds[1, 0]) - 1.35
+    tab_half_width = max(.68, 1.35*nozzle)/2
+    join = first_block or 27.65 <= middle <= 28.35
+    braces = []
+    for side_x in (-1, 1):
+        x = side_x*rib_center
+        for side_y in (-1, 1):
+            y0, y1 = sorted((side_y*inner, side_y*reach))
+            braces.append(box(x-1.1, y0, x+1.1, y1))
+            if join:
+                y0, y1 = sorted((side_y*(face-.25), side_y*(inner+.25)))
+                braces.append(box(x-tab_half_width, y0, x+tab_half_width, y1))
+    return braces
+
+
 def generate(params: dict | None = None, log: Callable[[str], None] | None = None) -> dict:
     """执行完整管线，返回统计信息 dict。"""
     p = dict(DEFAULT_PARAMS)
@@ -458,16 +480,15 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
                     shape = poly
                     disp *= 0
             shape = simplify_outline(shape, .023 + .055*nozzle*p["smoothing"])
-            if photo and height > 150.0001 and p.get("frame_braces", True) and zc < 36:
-                # Taper four 1.6 mm ribs down the outer border, clear of the bevel.
-                reach = 2 + 16*(1-zc/36)
-                x = bounds[1, 0]-1
-                feet = [box(side*x-.8, -reach, side*x+.8, reach) for side in (-1, 1)]
-                shape = unary_union([shape, *feet])
+            # Keep the frame untouched except at the thin attachment tabs.
+            braces = (frame_brace_sections(bounds, zc, b == 0, nozzle)
+                      if photo and height > 150.0001 and p.get("frame_braces", True) else [])
+            volume = unary_union([shape, *braces]) if braces else shape
+            parts = white_parts if is_white else black_parts
+            for island in getattr(volume, "geoms", (volume,)):
+                parts.append(layer_mesh(np.asarray(island.exterior.coords),
+                                        [np.asarray(ring.coords) for ring in island.interiors], z0, z1))
             outer = np.asarray(shape.exterior.coords)
-            holes = [np.asarray(ring.coords) for ring in shape.interiors]
-            seg = layer_mesh(outer, holes, z0, z1)
-            (white_parts if is_white else black_parts).append(seg)
             records.append({
                 "block": b, "white": is_white, "z0": z0, "z1": z1,
                 "s": arc_s, "disp": disp, "outer": outer,

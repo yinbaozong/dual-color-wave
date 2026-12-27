@@ -1,6 +1,6 @@
 const english = {
-  "前后支脚": "Front and rear feet",
-  "框高超过 150 mm。两侧各带一对三角支脚，前后各伸出 16 mm，与边框连成一体。": "Over 150 mm tall. Integral triangular feet extend 16 mm forward and back at both edges.",
+  "可拆支架": "Breakaway braces",
+  "框高超过 150 mm。前后各伸出 16 mm，支架只通过细连接点贴住边框。打印冷却后可沿连接处掰掉。": "Over 150 mm tall. Braces extend 16 mm forward and back. Snap the thin tabs after the print has cooled.",
   "工艺与线宽": "Process and line width",
   "速度上限（mm/s）　外墙 80 · 内墙 200 · 空驶 500": "Speed caps (mm/s) · Outer 80 · Inner 200 · Travel 500",
   "常规加速度上限 5000 mm/s²": "Default acceleration cap 5000 mm/s²",
@@ -75,7 +75,7 @@ const english = {
   "使用指南": "Guide",
   "导出 3MF": "Export 3MF",
   "模型": "Model",
-  "弧形花瓶.stl": "Curved Vase.stl",
+  "椭圆花瓶.stl": "Oval Vase.stl",
   "正在加载…": "Loading…",
   "纹理图像": "Texture Image",
   "远山松林.png": "Pine Mountains.png",

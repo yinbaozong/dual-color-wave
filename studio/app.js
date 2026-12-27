@@ -22,7 +22,7 @@ wave:'M2 7q5-5 10 0t10 0M2 12q5-5 10 0t10 0M2 17q5-5 10 0t10 0'}
 for(const el of document.querySelectorAll('[data-i]'))el.insertAdjacentHTML('afterbegin','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="'+icons[el.dataset.i]+'"/></svg>')
 const fields={
 uv:[['angle_offset','水平位置',-180,180,1,0,'°'],['offset_v','垂直位置',-1,1,.01,0,'%'],['scale_u','横向缩放',.1,3,.01,1,'%'],['scale_v','纵向缩放',.1,3,.01,1,'%'],['rotation','图案旋转',-180,180,1,0,'°'],['gamma','灰度校正',.2,3,.05,1,''],['contrast','图案对比度',.5,2,.05,1.2,'']],
-surface:[['max_amplitude','凸起高度',.3,2,.01,.32,' mm'],['wavelength','纹路间距',1,6,.01,1.6,' mm'],['tilt','纹路倾角',-80,80,1,0,'°'],['roundness','峰形圆润度',0,1,.05,.7,'%'],['droop','绒毛下垂感',0,1,.05,.35,'%']],
+surface:[['max_amplitude','凸起高度',.3,4,.01,.32,' mm'],['wavelength','纹路间距',1,6,.01,1.6,' mm'],['tilt','纹路倾角',-80,80,1,0,'°'],['roundness','峰形圆润度',0,1,.05,.7,'%'],['droop','绒毛下垂感',0,1,.05,.35,'%']],
 print:[['first_height','首层高度 (mm)',.06,.4,.01,.2],['layer_height','普通层高 (mm)',.06,.4,.01,.28]]}
 let fuzz=0
 for(const [group,list] of Object.entries(fields))for(const [id,name,min,max,step,value] of list){
@@ -122,7 +122,6 @@ hint($('tuft'),'高外凸、强下垂的实验纹理。先试印一小段。')
 hint($('thinWall'),'为薄壁杯应用绒毛、平滑和可变线宽。建议在切片器里试两圈墙。')
 const nozzleHeights={'0.2':[.12,.12],'0.4':[.28,.2],'0.6':[.32,.24],'0.8':[.4,.32]}
 const referenceNozzle=.4
-const maxRelief=2
 function textureScale(nozzle=$('nozzle').value){
  return +nozzle/referenceNozzle
 }
@@ -135,10 +134,15 @@ function tuneLimits(){
  pitch.min=((styleIndex===8?3.2:1)*scale).toFixed(2)
  pitch.max=((styleIndex===1?2.5:6)*scale).toFixed(2)
  const relief=$('max_amplitude')
- const referencePitch=+pitch.value/scale
- const referenceLimit=styleIndex===0 ? .45 : .35+.13*(referencePitch-1)
+ const nozzle=+$('nozzle').value
  relief.min=(.3*scale).toFixed(2)
- relief.max=Math.min(maxRelief,referenceLimit*scale).toFixed(2)
+ relief.max=(styleIndex===2?Math.min(4,7.5*nozzle):5*nozzle).toFixed(2)
+}
+function reliefForFineDetail(){
+ const scale=textureScale()
+ const referencePitch=+$('wavelength').value/scale
+ const referenceLimit=styleIndex===0 ? .45 : .35+.13*(referencePitch-1)
+ return +(referenceLimit*scale).toFixed(2)
 }
 function applySurface(i,amp,spacing,roundness=.7,droop=.35,smoothing=.45){
  const scale=textureScale()
@@ -161,7 +165,7 @@ function applySurface(i,amp,spacing,roundness=.7,droop=.35,smoothing=.45){
  sync()
 }
 $('wide').onclick=()=>applySurface(3,.72,6,.95,.35,.65)
-$('tuft').onclick=()=>applySurface(2,.8,5.6,.9,.9,.55)
+$('tuft').onclick=()=>applySurface(2,1.2,5.6,.9,.9,.55)
 $('thinWall').onclick=()=>{
  $('wall_generator').value='arachne';$('gap_filter').checked=false
  applySurface(2,.52,4.8,.7,.35,.65)
@@ -361,9 +365,9 @@ function warnings(){
  const {min,max}=profile||{min:+(nozzle*.2).toFixed(3),max:+(nozzle*.7).toFixed(3)}
  if(['first_height','layer_height'].some(key=>+$(key).value<min||+$(key).value>max))
   messages.push(tr(`参考层高范围 ${min}–${max} mm。请核对喷嘴工艺。`,`Suggested range ${min}–${max} mm. Verify the nozzle profile.`))
- if(+$('max_amplitude').value>nozzle)messages.push(tr('凸起超过喷嘴直径，请先试印小样。'))
- if(styleIndex!==0&&+$('wavelength').value<2.4*nozzle)messages.push(tr('间距较小，波峰可能变尖。','Tight spacing may produce sharp peaks.'))
- if(+$('max_amplitude').value>1.375*nozzle)messages.push(tr('大幅凸起可能造成悬空和毛刺。'))
+ const relief=+$('max_amplitude').value
+ if(relief>1.375*nozzle)messages.push(tr('大幅凸起可能造成悬空和毛刺。'))
+ else if(relief>reliefForFineDetail())messages.push(tr('当前凸起较深，图案细节可能变弱。','Deep relief may soften image detail.'))
  $('caution').textContent=messages.join(' ')
  $('changes').classList.toggle('warn',!!messages.length)
  if(messages.length)$('changes').textContent+=' '+messages[0]
@@ -482,10 +486,35 @@ gl_FragColor=vec4(base*shade+.035*pow(1.-facing,3.),1.);
 #include <colorspace_fragment>
 }`})
 function draw(){renderer.render(scene,camera);$('zoom').textContent=Math.round(100*distance/controls.getDistance())+'%'}
+const braceMaterial=new T.MeshStandardMaterial({color:0x9eaeb0,roughness:.85})
+function addFrameBraces(frameModel,dimensions){
+ const face=dimensions.y/2
+ const ribCenter=dimensions.x/2-1.35
+ const axes=new T.Matrix4().makeBasis(new T.Vector3(0,1,0),new T.Vector3(0,0,1),new T.Vector3(1,0,0))
+ for(const sideX of [-1,1])for(const sideY of [-1,1]){
+  const ribProfile=new T.Shape()
+  const inner=sideY*(face+.8)
+  ribProfile.moveTo(inner,0)
+  ribProfile.lineTo(sideY*(face+16),0)
+  ribProfile.lineTo(sideY*(face+2.6),32)
+  ribProfile.lineTo(inner,32)
+  ribProfile.closePath()
+  const rib=new T.ExtrudeGeometry(ribProfile,{depth:2.2,bevelEnabled:false})
+  rib.applyMatrix4(axes)
+  rib.translate(sideX*ribCenter-1.1,0,0)
+  frameModel.add(new T.Mesh(rib,braceMaterial))
+  for(const atBase of [true,false]){
+   const tab=new T.Mesh(new T.BoxGeometry(1,1.3,1),braceMaterial)
+   tab.position.set(sideX*ribCenter,sideY*(face+.4),atBase?0:28)
+   tab.userData.snapTab=atBase?'base':'upper'
+   frameModel.add(tab)
+  }
+ }
+}
 function fit(){
- distance=Math.max(size.z*2.68,Math.hypot(size.x,size.y)*(template===2?2.15:1.5)/camera.aspect)
+ distance=Math.max(size.z*2.68,Math.hypot(size.x,size.y)*(template===frameTemplate?2.15:1.5)/camera.aspect)
  controls.target.set(0,0,size.z*.45)
- if(template===2){controls.target.z=size.z*.5;camera.position.set(size.z>150&&$('frame_braces').checked?distance*.2:0,-distance,size.z*.5)}
+ if(template===frameTemplate){controls.target.z=size.z*.5;camera.position.set(size.z>150&&$('frame_braces').checked?distance*.2:0,-distance,size.z*.5)}
  else camera.position.set(0,-distance*.97077,size.z*.45+distance*.24)
  controls.update();draw()
 }
@@ -539,7 +568,7 @@ function sync(){
  $('gradient').style.background='linear-gradient(90deg,'+$('color1').value+','+$('color2').value+')'
  $('droop').closest('.control').hidden=styleIndex!==2;
  uniforms.kind.value=styleIndex;uniforms.fuzz.value=fuzz;uniforms.mapping.value=mapping;uniforms.mapTex.value=texture;uniforms.dims.value=size
- uniforms.photo.value=+(template===2)
+ uniforms.photo.value=+(template===frameTemplate)
  updateGuide()
  uniforms.nozzle.value=+$('nozzle').value
  uniforms.wrapMode.value=$('wrap_mode').selectedIndex
@@ -567,13 +596,14 @@ function updateLayerNote(layers = lastPreviewLayers){
  const first=$('first_height').value, regular=$('layer_height').value
  const suffix=$('format').value==='generic'
   ? tr('手动匹配层高，关闭自适应层高。','Match layer heights and disable adaptive layers.')
-    +(template===2?' '+tr('相框请在切片器开启 5 mm 外侧防翘边。','For photo frames, enable a 5 mm outer brim in your slicer.'):'')
+    +(template===frameTemplate?' '+tr('相框请在切片器开启 5 mm 外侧防翘边。','For photo frames, enable a 5 mm outer brim in your slicer.'):'')
   : tr('写入 3MF 工程。关闭自适应层高。','Written to the 3MF project. Disable adaptive layers.')
  $('changes').textContent=tr(`${layers} 层 · 首层 ${first} / 普通 ${regular} mm。`, `${layers} layers · first ${first} / regular ${regular} mm. `)+suffix
  warnings()
 }
-let imageIsDemo=true,template=0,chart=false,pitchChosen=false
-const modelNames=['弧形花瓶.stl','旋纹笔筒.stl','立式相框.stl']
+const frameTemplate=0, cupTemplate=1, vaseTemplate=2
+let imageIsDemo=true,template=vaseTemplate,chart=false,pitchChosen=false
+const modelNames=['立式相框.stl','旋纹笔筒.stl','椭圆花瓶.stl']
 let previousLength='120 mm'
 function pitchChoices(){
  const values=styleIndex===8?[3.2,4,4.8,6]:styleIndex===1?[1,1.4,1.6,2.5]:[1,1.6,2.5,4.8]
@@ -585,8 +615,8 @@ function updateGuide(){
  const idx=pitches.indexOf(pitch)
  const limit=+$('max_amplitude').max
  $('reliefGuide').textContent=tr(
-  `按喷嘴和间距计算，当前凸起上限 ${limit} mm。高凸起建议先打小样。点击数值可直接输入。`,
-  `Relief limit for this nozzle and pitch is ${limit} mm. Test high relief on a small sample. Click a value to type.`
+  `凸起上限 ${limit} mm。想保留细节，建议先试 ${reliefForFineDetail()} mm 以内。点击数值可直接输入。`,
+  `Relief limit ${limit} mm. For fine detail, start at or below ${reliefForFineDetail()} mm. Click a value to type.`
  )
  for(const id of ['wavelength','tilt','roundness'])$(id).closest('.control').hidden=styleIndex===0
  $('pitch').hidden=$('pitchNote').hidden=styleIndex===0
@@ -598,19 +628,27 @@ function updateGuide(){
  })
  $('pitchNote').textContent=styleIndex===8?tr('每格约 ','Each cell ≈ ')+(pitch/4).toFixed(2)+' mm':pitch/textureScale()<1.4?tr('细节优先 · 适合照片和小字'):pitch/textureScale()<2.3?tr('兼顾灰度过渡和纹理'):tr('波峰更明显 · 适合大图案和编织')
  if(!size)return
- const h=size.z-(template===2?6:0)
+ const h=size.z-(template===frameTemplate?6:0)
  const pairs=Math.floor(h/(2*Math.max(.06,+$('layer_height').value)))
  const flat=pairs<70||size.z<Math.max(size.x,size.y)*.18
  $('suitability').classList.toggle('warn',flat)
  $('suitability').textContent=tr(`约 ${pairs} 对亮暗层 · `,`~${pairs} layer pairs · `)+(flat?tr('侧面偏矮，细节容易丢失。建议竖放或使用相框。'):tr('高而连续的侧壁更适合灰度成像。'))
  $('frameInfo').textContent=tr('画芯','Print')+' '+(size.x-6).toFixed(1)+' × '+h.toFixed(1)+' mm · '+tr('边宽 3 mm · 板厚 3 mm · 框厚 4 mm')
- $('mapping').hidden=template===2
- $('frameOptions').hidden=template!==2
- const braced=template===2&&size.z>150.0001&&$('frame_braces').checked
+ $('mapping').hidden=template===frameTemplate
+ $('frameOptions').hidden=template!==frameTemplate
+ const braced=template===frameTemplate&&size.z>150.0001&&$('frame_braces').checked
  $('braceHelp').hidden=!braced
  if(model){
-  for(const rib of model.children)rib.visible=braced
-  $('dims').textContent=[size.x,braced?36:size.y,size.z].map(x=>+x.toFixed(1)).join(' × ')+' mm'
+  const first=+$('first_height').value
+  for(const part of model.children){
+   part.visible=braced
+   if(part.userData.snapTab){
+    part.scale.x=Math.max(.68,1.35*+$('nozzle').value)
+    part.scale.z=part.userData.snapTab==='base'?first:.7
+    if(part.userData.snapTab==='base')part.position.z=first/2
+   }
+  }
+  $('dims').textContent=[size.x,braced?size.y+32:size.y,size.z].map(x=>+x.toFixed(1)).join(' × ')+' mm'
  }
  $('chartNote').hidden=!chart
  if(template>=0)$('mn').textContent=tr(modelNames[template])
@@ -621,7 +659,7 @@ function updateGuide(){
  el.onclick=()=>{pitchChosen=true;$('wavelength').value=pitchChoices()[i];sync()}
 })
 ;[...$('templates').children].forEach((el,i)=>el.onclick=()=>load('model',null,i))
-$('length').onchange=()=>load('model',null,2)
+$('length').onchange=()=>load('model',null,frameTemplate)
 $('chart').onclick=()=>load('image',null,1)
 $('mountain').onclick=()=>load('image')
 
@@ -669,7 +707,7 @@ async function request(url,file){
  return res.blob()
 }
 async function load(kind,file,preset=0){
- if(busy||kind==='model'&&preset===2&&!texture)return
+ if(busy||kind==='model'&&!texture)return
  busy=true;$('save').disabled=true
  try{
  if(kind==='image'){
@@ -681,58 +719,45 @@ async function load(kind,file,preset=0){
  $('pixels').textContent=img.width+' × '+img.height+' px'
  texture?.dispose();texture=new T.Texture(img);texture.needsUpdate=true;imageBlob=blob
  if(chart){$('gamma').value=1;$('contrast').value=1;$('invert').checked=false}
- if(template===2){busy=false;return await load('model',null,2)}
+ if(template===frameTemplate){busy=false;return await load('model',null,frameTemplate)}
  }else{
  const nextTemplate=file?-1:preset
  const ratio=texture.image.naturalWidth/texture.image.naturalHeight
  const length=parseFloat($('length').value)
- if(preset===2&&length*Math.min(ratio,1/ratio)<2){
+ if(nextTemplate===frameTemplate&&length*Math.min(ratio,1/ratio)<2){
   $('length').value=previousLength
-  if(template===2){modelBlob=null;$('mesh').disabled=true}
+  if(template===frameTemplate){modelBlob=null;$('mesh').disabled=true}
   throw Error(tr('照片过窄，请裁剪后重试'))
  }
- if(preset===2)previousLength=$('length').value
- let blob=preset===1?penCup():preset===2?frame(ratio,length):file?await request('/model',file):vase()
+ if(nextTemplate===frameTemplate)previousLength=$('length').value
+ let blob=file?await request('/model',file)
+  :preset===cupTemplate?penCup():preset===frameTemplate?frame(ratio,length):vase()
  let geo=new STLLoader().parse(await blob.arrayBuffer())
  geo.computeBoundingBox()
  const next=geo.boundingBox.getSize(new T.Vector3())
  if(!next.toArray().every(x=>Number.isFinite(x)&&x>0))throw Error(tr('模型尺寸无效'))
- const wasTall=template===2&&size?.z>150.0001
- const wasFrame=template===2
+ const wasTall=template===frameTemplate&&size?.z>150.0001
+ const wasFrame=template===frameTemplate
  template=nextTemplate
- if(wasFrame!==(template===2))$('brim').checked=template===2
+ if(wasFrame!==(template===frameTemplate))$('brim').checked=template===frameTemplate
  ;[...$('templates').children].forEach((el,i)=>el.classList.toggle('on',i===template))
- mapping=template===2?1:0
+ mapping=template===frameTemplate?1:0
  ;[...$('mapping').children].forEach((el,i)=>el.classList.toggle('on',i===mapping))
- if(template===2||wasFrame){
+ if(template===frameTemplate||wasFrame){
   for(const [id,,,,,v] of fields.uv)if(!['gamma','contrast'].includes(id))$(id).value=v
  }
- if(template===2&&!wasFrame){
+ if(template===frameTemplate&&!wasFrame){
   pitchChosen=false
   applySurface(1,.34,1,.75,0,.25)
  }
  size=next;modelBlob=blob;geo.center();geo.translate(0,0,size.z/2);geo.computeVertexNormals()
  if(model){scene.remove(model);model.traverse(part=>part.geometry.dispose())}
  model=new T.Mesh(geo,shader);scene.add(model)
- const tall=template===2&&size.z>150.0001
+ const tall=template===frameTemplate&&size.z>150.0001
  if(tall!==wasTall)$('frame_braces').checked=tall
  $('braceOption').hidden=!tall
- if(tall){
-  for(const edge of [-1,1]){
-   const profile=new T.Shape()
-   profile.moveTo(-18,0)
-   profile.lineTo(18,0)
-   profile.lineTo(2,36)
-   profile.lineTo(-2,36)
-   profile.closePath()
-   const rib=new T.ExtrudeGeometry(profile,{depth:1.6,bevelEnabled:false})
-   // Map local profile axes (depth, height, thickness) into model Y, Z, X.
-   rib.applyMatrix4(new T.Matrix4().makeBasis(new T.Vector3(0,1,0),new T.Vector3(0,0,1),new T.Vector3(1,0,0)))
-   rib.translate(edge*(size.x/2-1)-.8,0,0)
-   model.add(new T.Mesh(rib,shader))
-  }
- }
- $('mn').textContent=file?.name||tr('弧形花瓶.stl')
+ if(tall)addFrameBraces(model,size)
+ $('mn').textContent=file?.name||tr(modelNames[template])
  $('dims').textContent=size.toArray().map(x=>+x.toFixed(1)).join(' × ')+' mm'
  shadow.scale.set(size.x*1.45,size.y*1.45,1)
  grid.scale.setScalar(Math.max(...size.toArray())/70)
@@ -780,12 +805,12 @@ tabs($('mapping'),i=>{mapping=i;sync()})
 $('wavelength').oninput=()=>{pitchChosen=true}
 tabs($('style'),i=>{
  if(i===8||styleIndex===8||i===0)pitchChosen=false
- const photo=template===2&&i===1
+ const photo=template===frameTemplate&&i===1
  const spacing=pitchChosen&&i!==8?+$('wavelength').value/textureScale():photo?1:surfaces[i][3]
  applySurface(i,photo?.34:surfaces[i][2],spacing,photo?.75:.7,.35,i===2?.65:photo?.25:.45)
 })
 $('swap').onclick=()=>{let a=$('color1');[a.value,$('color2').value]=[$('color2').value,a.value];sync()}
-$('reset').onclick=()=>{for(let [k,,,,,v] of fields.uv)$(k).value=v;for(let k of ['flip_u','flip_v','invert'])$(k).checked=false;$('wrap_mode').value='single';$('mapping').children[template===2?1:0].click()}
+$('reset').onclick=()=>{for(let [k,,,,,v] of fields.uv)$(k).value=v;for(let k of ['flip_u','flip_v','invert'])$(k).checked=false;$('wrap_mode').value='single';$('mapping').children[template===frameTemplate?1:0].click()}
 $('example').onclick=()=>location.reload()
 $('help').onclick=()=>q('dialog').showModal()
 q('.full').onclick=()=>document.fullscreenElement?document.exitFullscreen():q('article').requestFullscreen()
@@ -818,7 +843,7 @@ $('save').onclick=async()=>{
  if($('color1').value===$('color2').value){info.textContent=tr('请为两种耗材选择不同颜色');return}
  if($('format').value==='bambu'&&options[$('machine').value]&&$('changes').classList.contains('warn')&&!confirm($('caution').textContent+tr(' 仍按当前参数生成？')))return
  form.set('format',$('format').value)
- if(template===2)form.set('photo_frame','1')
+ if(template===frameTemplate)form.set('photo_frame','1')
  form.set('nozzle',$('nozzle').value)
  form.set('wrap_mode',$('wrap_mode').value)
  form.set('wall_generator',$('wall_generator').value)

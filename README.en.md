@@ -6,26 +6,26 @@
 
 [![Tests](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml/badge.svg)](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![The studio simulates a pine forest and mountains wrapped around a curved vase.](docs/images/studio-preview.png)
+![The studio previews a mountain and pine forest image on a frame.](docs/images/studio-preview.png)
 
 ## From the demo to a first print
 
-1. **Open the studio.** A vase and landscape are loaded by default. Use the language button in the header to switch between English and Simplified Chinese. The online version downloads a browser runtime on first use and processes models and images on your device.
+1. **Open the studio.** A photo frame and landscape are loaded by default. Use the language button in the header to switch between English and Simplified Chinese. The online version downloads a browser runtime on first use and processes models and images on your device.
 2. **Replace the model and image.** Drop a watertight STL, OBJ, or 3MF and a bitmap such as PNG, JPEG, BMP, or WebP. Color images are converted to grayscale and transparency is treated as white. Try Cylindrical for vessels and Front or Side projection for flatter objects.
 3. **Adjust the layout and texture.** Left drag orbits, right drag pans, and scrolling zooms. Select the four-arrow tool to move the image directly. Adjust offsets, scale, rotation, gamma and contrast. Choose Smooth, Fine Ridge, Fur, Weave, Scales, Pearls, Chevron, Ripples or Carbon Twill. Each preset has a swatch and a hover description.
 4. **Choose two colors and export.** Color 1 represents the light parts of the image and color 2 represents the dark parts. Select Exported Mesh to inspect the generated geometry, then set up both filaments in your slicer.
 
 ## Choose a model and pitch
 
-- **Vase and Pen cup** suit wraparound art. The 96 mm cup has a twisted exterior, circular bore and 2 mm base. You can also upload a model.
+- **Vase and Pen cup** suit wraparound art. The 96 mm cup is about 75 mm across, with a 1.85 mm twisted wall and a 1.8 mm base. The oval vase is 115 mm tall. You can also upload a model.
 - **Frame** fits the image aspect ratio. Select a 60, 120, 150 or 180 mm long edge. A 3 mm border surrounds the image on each side. Only the front panel receives relief. Print upright. The panel is 3 mm thick and the frame is 4 mm thick. Photo frame projects enable a 5 mm outer brim by default. For generic files, enable it in your slicer.
 - **Gray test chart** gives a repeatable comparison. Try the frame at 1 and 2.5 mm pitch with the other settings unchanged. Count distinguishable tones in the 11 steps, inspect sphere shading and compare horizontal and vertical bars. This is a relative test, without photometric calibration.
 - **Fine Ridge** offers 1, 1.4, 1.6 and 2.5 mm pitches with a 0.4 mm nozzle. Start at 1.4 mm for a photo. Pitch controls the distance between peaks. Choose Smooth to remove the periodic ridges.
-- **Carbon twill** starts at a 4.8 mm repeat, 1.2 mm cells and 0.48 mm relief. Try a 3.2 mm repeat for a tighter weave. Type directly into the numeric fields. Relief limits follow pitch and nozzle size.
+- **Carbon twill** starts at a 4.8 mm repeat, 1.2 mm cells and 0.48 mm relief. Try a 3.2 mm repeat for a tighter weave. Type directly into the numeric fields. The studio recommends relief for fine detail based on spacing and nozzle size.
 
 ### Tall frames and image orientation
 
-Keep the long edge of a landscape photo on the bed for stability. To change the direction of the printed lines, rotate the source by 90° before loading the frame and regenerate the parts. Above 150 mm overall height, the frame defaults to four integral triangular feet 1.6 mm thick and 36 mm high. They extend 16 mm forward and back, giving a 36 mm footprint. Disable them for wall mounting.
+Keep the long edge of a landscape photo on the bed for stability. To change the direction of the printed lines, rotate the source by 90° before loading the frame and regenerate the parts. Above 150 mm overall height, four breakaway braces extend 16 mm forward and back. Each is 2.2 mm thick and 32 mm tall. A 0.8 mm gap separates the brace from the frame except at two small tabs. Snap the tabs after cooling or turn the braces off before export.
 
 For filming, try a rounded storage box with a portrait, a cylindrical lampshade with a skyline or a curved desk sign with a silhouette. Continuous walls keep subjects legible across viewing angles.
 
@@ -48,7 +48,7 @@ Slice a small sample first. Inspect the filament preview for thin walls, overhan
 
 **Place one image or repeat it.** Single centers the image facing the camera and fades the margins to white. Invert also reverses the background. Tile rounds to a whole number of copies per turn, so 32% horizontal scale gives three copies. It blends the outer 7% at each edge, including the last join. Very different edges can ghost. Use Single for portraits or lettering. Original tiling retains the previous repeat behavior. The slicer controls the separate Z seam.
 
-**Match your physical nozzle.** Selecting 0.2, 0.4, 0.6 or 0.8 mm scales relief, pitch, pitch presets and line width by the change in diameter. First and regular layer heights follow the new nozzle recommendations. Coarse textures support up to 2 mm relief with a 0.8 mm nozzle and 12 mm pitch. Fine textures use lower limits. Fine-tune after selection. Bambu projects include the diameter. The local studio looks for a matching printer variant. Check hardware, line widths and process before slicing.
+**Match your physical nozzle.** Selecting 0.2, 0.4, 0.6 or 0.8 mm scales relief, pitch, pitch presets and line width by the change in diameter. First and regular layer heights follow the new nozzle recommendations. Regular textures support relief up to five times the nozzle diameter. Fur allows up to 3 mm with the 0.4 mm nozzle and 4 mm with the 0.8 mm nozzle. Higher relief can cause overhangs. Fine-tune after selection. Bambu projects include the diameter. The local studio looks for a matching printer variant. Check hardware, line widths and process before slicing.
 
 The starting values below assume a **0.4 mm nozzle**. The detail view uses a grayscale ramp on a straight wall. The dashed line in the cross section marks the original wall. The peak measurement describes sample geometry. Actual sag depends on speed, material and cooling.
 
@@ -57,7 +57,7 @@ The starting values below assume a **0.4 mm nozzle**. The detail view uses a gra
 | Fine Ridge | 0.32 | 1.6 | 70% | — | 45% |
 | Fur / Apply thin cup settings | 0.52 | 4.8 | 70% | 35% | 65% |
 | Wide weave | 0.72 | 6.0 | 95% | — | 65% |
-| Long tufts | 0.80 | 5.6 | 90% | 90% | 55% |
+| Long tufts | 1.20 | 5.6 | 90% | 90% | 55% |
 
 **Inspect the sliced paths by feature type.** For sharp turns along a continuous wall, increase pitch. Smoothing is set by the preset. A circular Gaussian filter smooths the added relief relative to nozzle diameter, softening fine details. Isolated strokes between walls can be gap fill, solid infill or floating shells. For thin vessels use Apply thin cup settings in Bambu mode to select Arachne and the Fur recipe. Try two wall loops in the slicer. Filter tiny gap fills sets a threshold of twice the nozzle diameter for gap fill only. It may leave voids. Leave it off for sealed or load-bearing parts. Print a small test before using deep relief.
 

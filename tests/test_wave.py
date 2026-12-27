@@ -227,6 +227,21 @@ class TestGenerate(unittest.TestCase):
         self.assertTrue(result.is_valid)
         self.assertEqual(len(result.interiors), 1)
 
+    def test_frame_braces_attach_only_at_snap_tabs(self):
+        from shapely.geometry import box
+        from shapely.ops import unary_union
+
+        bounds = np.array([[-30., -2., 0.], [30., 2., 156.]])
+        panel = box(-30, -2, 30, 2)
+        for z, first in [(0.1, True), (28., False)]:
+            parts = dcw.frame_brace_sections(bounds, z, first, .4)
+            self.assertEqual(unary_union([panel, *parts]).geom_type, "Polygon")
+        feet = dcw.frame_brace_sections(bounds, 14., False, .4)
+        self.assertEqual(len(feet), 4)
+        for foot in feet:
+            self.assertAlmostEqual(foot.distance(panel), .8)
+        self.assertEqual(dcw.frame_brace_sections(bounds, 32., False, .4), [])
+
     def test_photo_panel_has_flat_back_and_clear_border(self):
         path = os.path.join(self.tmp.name, "board.stl")
         trimesh.creation.box([32.,8.,16.]).export(path)
