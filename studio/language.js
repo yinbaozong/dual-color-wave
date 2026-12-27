@@ -49,7 +49,7 @@ const english = {
   "照片过窄，请裁剪后重试": "Photo too narrow. Crop and retry.",
   "橙色标记处从侧面看，虚线是原墙面。线条越过虚线越远，凸起越明显。": "Left shows a light-to-dark sample on a straight wall. Right shows a section through its highest peak. The dashed line marks the original surface.",
   "喷嘴直径": "Nozzle diameter",
-  "切换喷嘴会重设纹理尺寸和建议层高，请与实际喷嘴核对。": "Changing the nozzle rescales the relief and resets layer heights. Verify your hardware.",
+  "切换喷嘴会按直径缩放凸起、间距和线宽，并更新建议层高。": "Nozzle changes scale relief, spacing and line width and update the suggested layer heights.",
   "沿用切片工艺": "Use process setting",
   "应用薄壁杯参数": "Apply thin cup settings",
   "过滤微小间隙填充": "Filter tiny gap fills",

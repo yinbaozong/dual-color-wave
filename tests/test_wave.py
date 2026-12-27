@@ -193,7 +193,7 @@ class TestGenerate(unittest.TestCase):
             self.assertEqual(config["wall_generator"], "arachne")
             self.assertEqual(config["outer_wall_line_width"], "0.5")
             self.assertEqual(config["line_width"], "0.5")
-            self.assertNotIn("enable_prime_tower", config)
+            self.assertEqual(config["enable_prime_tower"], "1")
             self.assertNotIn("printer_model", config)
             self.assertEqual(float(config["layer_height"]), .4)
             self.assertEqual(float(config["initial_layer_print_height"]), .4)

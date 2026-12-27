@@ -22,7 +22,7 @@ wave:'M2 7q5-5 10 0t10 0M2 12q5-5 10 0t10 0M2 17q5-5 10 0t10 0'}
 for(const el of document.querySelectorAll('[data-i]'))el.insertAdjacentHTML('afterbegin','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="'+icons[el.dataset.i]+'"/></svg>')
 const fields={
 uv:[['angle_offset','水平位置',-180,180,1,0,'°'],['offset_v','垂直位置',-1,1,.01,0,'%'],['scale_u','横向缩放',.1,3,.01,1,'%'],['scale_v','纵向缩放',.1,3,.01,1,'%'],['rotation','图案旋转',-180,180,1,0,'°'],['gamma','灰度校正',.2,3,.05,1,''],['contrast','图案对比度',.5,2,.05,1.2,'']],
-surface:[['max_amplitude','凸起高度',.3,.85,.01,.32,' mm'],['wavelength','纹路间距',1,6,.1,1.6,' mm'],['tilt','纹路倾角',-80,80,1,0,'°'],['roundness','峰形圆润度',0,1,.05,.7,'%'],['droop','绒毛下垂感',0,1,.05,.35,'%']],
+surface:[['max_amplitude','凸起高度',.3,2,.01,.32,' mm'],['wavelength','纹路间距',1,6,.01,1.6,' mm'],['tilt','纹路倾角',-80,80,1,0,'°'],['roundness','峰形圆润度',0,1,.05,.7,'%'],['droop','绒毛下垂感',0,1,.05,.35,'%']],
 print:[['first_height','首层高度 (mm)',.06,.4,.01,.2],['layer_height','普通层高 (mm)',.06,.4,.01,.28]]}
 let fuzz=0
 for(const [group,list] of Object.entries(fields))for(const [id,name,min,max,step,value] of list){
@@ -120,22 +120,28 @@ hint($('swatch'),'橙色标记处从侧面看，虚线是原墙面。线条越�
 hint($('wide'),'宽而圆的编织弧线，适合曲面。')
 hint($('tuft'),'高外凸、强下垂的实验纹理。先试印一小段。')
 hint($('thinWall'),'为薄壁杯应用绒毛、平滑和可变线宽。建议在切片器里试两圈墙。')
-const nozzleDefaults={'0.2':[.6,.12,.12],'0.4':[1,.28,.2],'0.6':[1.35,.32,.24],'0.8':[1.65,.32,.32]}
+const nozzleHeights={'0.2':[.12,.12],'0.4':[.28,.2],'0.6':[.32,.24],'0.8':[.4,.32]}
+const referenceNozzle=.4
+const maxRelief=2
+function textureScale(nozzle=$('nozzle').value){
+ return +nozzle/referenceNozzle
+}
 let smoothAmount=.45
 const carbonColors=['#939699','#17191b']
 let priorColors
 function tuneLimits(){
- const pitch=$('wavelength'),nozzle=+$('nozzle').value
- const carbon=styleIndex===8
- const minPitch=Math.max(1,nozzle*2.5)
- pitch.max=styleIndex===1?Math.max(2.5,minPitch+1):6
- pitch.min=carbon?Math.max(3.2,nozzle*6):minPitch
+ const scale=textureScale()
+ const pitch=$('wavelength')
+ pitch.min=((styleIndex===8?3.2:1)*scale).toFixed(2)
+ pitch.max=((styleIndex===1?2.5:6)*scale).toFixed(2)
  const relief=$('max_amplitude')
- const limit=styleIndex===0 ? .45 : .35+.13*(+pitch.value-1)
- relief.max=Math.min(.85,limit,Math.max(.35,nozzle*2)).toFixed(2)
+ const referencePitch=+pitch.value/scale
+ const referenceLimit=styleIndex===0 ? .45 : .35+.13*(referencePitch-1)
+ relief.min=(.3*scale).toFixed(2)
+ relief.max=Math.min(maxRelief,referenceLimit*scale).toFixed(2)
 }
 function applySurface(i,amp,spacing,roundness=.7,droop=.35,smoothing=.45){
- const scale=nozzleDefaults[$('nozzle').value][0]
+ const scale=textureScale()
  const colors=[$('color1'),$('color2')]
  if(i===8&&styleIndex!==8){
   priorColors=colors.map(el=>el.value)
@@ -146,7 +152,7 @@ function applySurface(i,amp,spacing,roundness=.7,droop=.35,smoothing=.45){
  styleIndex=i;fuzz=i===2?1:0
  ;[...$('style').children].forEach((button,k)=>button.classList.toggle('on',k===i))
  tuneLimits()
- $('wavelength').value=(spacing*scale).toFixed(1)
+ $('wavelength').value=(spacing*scale).toFixed(2)
  tuneLimits()
  $('max_amplitude').value=(amp*scale).toFixed(2)
  $('roundness').value=roundness;$('droop').value=droop;smoothAmount=smoothing
@@ -161,18 +167,24 @@ $('thinWall').onclick=()=>{
  applySurface(2,.52,4.8,.7,.35,.65)
 }
 function chooseNozzle(value){
- const [scale,h,first]=nozzleDefaults[value]
- const ratio=scale/nozzleDefaults[$('nozzle').dataset.previous||'0.4'][0]
- const width=$('line_width')
- width.min=(.8*value).toFixed(2);width.max=(1.6*value).toFixed(2);width.value=(1.25*value).toFixed(2)
- $('nozzle').value=value;$('nozzle').dataset.previous=value
- $('layer_height').value=h;$('first_height').value=first
+ const [height,first]=nozzleHeights[value]
+ const previous=$('nozzle').dataset.previous||referenceNozzle
+ const ratio=textureScale(value)/textureScale(previous)
  const nextPitch=+$('wavelength').value*ratio
- const nextHeight=+$('max_amplitude').value*ratio
+ const nextRelief=+$('max_amplitude').value*ratio
+ const width=$('line_width')
+ const nextWidth=+width.value*ratio
+ width.min=(.8*value).toFixed(2)
+ width.max=(1.6*value).toFixed(2)
+ width.value=Math.min(+width.max,Math.max(+width.min,nextWidth)).toFixed(2)
+ $('nozzle').value=value
+ $('nozzle').dataset.previous=value
+ $('layer_height').value=height
+ $('first_height').value=first
  tuneLimits()
- $('wavelength').value=nextPitch.toFixed(1)
+ $('wavelength').value=nextPitch.toFixed(2)
  tuneLimits()
- $('max_amplitude').value=nextHeight.toFixed(2)
+ $('max_amplitude').value=nextRelief.toFixed(2)
 }
 function setProcesses(){
  const machine=$('machine').value,items=options[machine]?.processes||{}
@@ -319,7 +331,7 @@ for(const [id,colors] of Object.entries(palettes)){
  $(id).onclick=()=>{
   ;[$('color1').value,$('color2').value]=colors
   if(id==='mono'){
-   const [,height,first]=nozzleDefaults[$('nozzle').value]
+   const [height,first]=nozzleHeights[$('nozzle').value]
    const profile=$('format').value==='bambu'?options[$('machine').value]:null
    $('layer_height').value=Math.min(height,profile?.max??height)
    $('first_height').value=first
@@ -351,7 +363,7 @@ function warnings(){
   messages.push(tr(`参考层高范围 ${min}–${max} mm。请核对喷嘴工艺。`,`Suggested range ${min}–${max} mm. Verify the nozzle profile.`))
  if(+$('max_amplitude').value>nozzle)messages.push(tr('凸起超过喷嘴直径，请先试印小样。'))
  if(styleIndex!==0&&+$('wavelength').value<2.4*nozzle)messages.push(tr('间距较小，波峰可能变尖。','Tight spacing may produce sharp peaks.'))
- if(+$('max_amplitude').value>.55)messages.push(tr('大幅凸起可能造成悬空和毛刺。'))
+ if(+$('max_amplitude').value>1.375*nozzle)messages.push(tr('大幅凸起可能造成悬空和毛刺。'))
  $('caution').textContent=messages.join(' ')
  $('changes').classList.toggle('warn',!!messages.length)
  if(messages.length)$('changes').textContent+=' '+messages[0]
@@ -564,19 +576,17 @@ let imageIsDemo=true,template=0,chart=false,pitchChosen=false
 const modelNames=['弧形花瓶.stl','旋纹笔筒.stl','立式相框.stl']
 let previousLength='120 mm'
 function pitchChoices(){
- const minimum=+$('wavelength').min
  const values=styleIndex===8?[3.2,4,4.8,6]:styleIndex===1?[1,1.4,1.6,2.5]:[1,1.6,2.5,4.8]
- const max=+$('wavelength').max
- return values.map((value,i)=>Math.min(max,Math.max(value,minimum+.2*i))).map(v=>+v.toFixed(1))
+ return values.map(value=>+(value*textureScale()).toFixed(2))
 }
 function updateGuide(){
  const pitch=+$('wavelength').value
  const pitches=pitchChoices()
  const idx=pitches.indexOf(pitch)
- const limit=$('max_amplitude').max
+ const limit=+$('max_amplitude').max
  $('reliefGuide').textContent=tr(
-  '凸起越高，明暗越强，也更容易悬空。当前上限 '+limit+' mm。点击数值可直接输入。',
-  'Higher relief adds contrast and overhang. Limit '+limit+' mm. Click a value to type.'
+  `按喷嘴和间距计算，当前凸起上限 ${limit} mm。高凸起建议先打小样。点击数值可直接输入。`,
+  `Relief limit for this nozzle and pitch is ${limit} mm. Test high relief on a small sample. Click a value to type.`
  )
  for(const id of ['wavelength','tilt','roundness'])$(id).closest('.control').hidden=styleIndex===0
  $('pitch').hidden=$('pitchNote').hidden=styleIndex===0
@@ -586,7 +596,7 @@ function updateGuide(){
   el.firstChild.textContent=labels.split(' ')[i]
   el.lastChild.textContent=pitches[i]+' mm'
  })
- $('pitchNote').textContent=styleIndex===8?tr('每格约 ','Each cell ≈ ')+(pitch/4).toFixed(2)+' mm':pitch<1.4?tr('细节优先 · 适合照片和小字'):pitch<2.3?tr('兼顾灰度过渡和纹理'):tr('波峰更明显 · 适合大图案和编织')
+ $('pitchNote').textContent=styleIndex===8?tr('每格约 ','Each cell ≈ ')+(pitch/4).toFixed(2)+' mm':pitch/textureScale()<1.4?tr('细节优先 · 适合照片和小字'):pitch/textureScale()<2.3?tr('兼顾灰度过渡和纹理'):tr('波峰更明显 · 适合大图案和编织')
  if(!size)return
  const h=size.z-(template===2?6:0)
  const pairs=Math.floor(h/(2*Math.max(.06,+$('layer_height').value)))
@@ -700,7 +710,6 @@ async function load(kind,file,preset=0){
  if(template===2&&!wasFrame){
   pitchChosen=false
   applySurface(1,.34,1,.75,0,.25)
-  $('wavelength').value=Math.max(1,+$('nozzle').value*2.5)
  }
  size=next;modelBlob=blob;geo.center();geo.translate(0,0,size.z/2);geo.computeVertexNormals()
  if(model){scene.remove(model);model.traverse(part=>part.geometry.dispose())}
@@ -746,7 +755,10 @@ for(let id of ['model','image']){
 }
 document.ondragover=e=>e.preventDefault()
 document.ondrop=e=>{e.preventDefault();let f=e.dataTransfer.files[0];if(f)load(/\.(stl|obj|3mf)$/i.test(f.name)?'model':'image',f)}
-document.oninput=e=>{if(e.target.type!=='file'&&!e.target.dataset.slider)sync()}
+document.oninput=e=>{
+ // The nozzle change handler scales the previous values before applying new limits.
+ if(e.target.id!=='nozzle'&&e.target.type!=='file'&&!e.target.dataset.slider)sync()
+}
 function tabs(el,fn){[...el.children].forEach((b,i)=>b.onclick=()=>{for(let t of el.children)t.classList.toggle('on',t===b);fn(i)})}
 tabs(q('.modes'),async i=>{
  if(i!==2||actual.children.length===2)return show(i)
@@ -769,7 +781,7 @@ $('wavelength').oninput=()=>{pitchChosen=true}
 tabs($('style'),i=>{
  if(i===8||styleIndex===8||i===0)pitchChosen=false
  const photo=template===2&&i===1
- const spacing=pitchChosen&&i!==8?+$('wavelength').value/nozzleDefaults[$('nozzle').value][0]:photo?1:surfaces[i][3]
+ const spacing=pitchChosen&&i!==8?+$('wavelength').value/textureScale():photo?1:surfaces[i][3]
  applySurface(i,photo?.34:surfaces[i][2],spacing,photo?.75:.7,.35,i===2?.65:photo?.25:.45)
 })
 $('swap').onclick=()=>{let a=$('color1');[a.value,$('color2').value]=[$('color2').value,a.value];sync()}

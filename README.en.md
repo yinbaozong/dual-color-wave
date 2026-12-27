@@ -48,7 +48,7 @@ Slice a small sample first. Inspect the filament preview for thin walls, overhan
 
 **Place one image or repeat it.** Single centers the image facing the camera and fades the margins to white. Invert also reverses the background. Tile rounds to a whole number of copies per turn, so 32% horizontal scale gives three copies. It blends the outer 7% at each edge, including the last join. Very different edges can ghost. Use Single for portraits or lettering. Original tiling retains the previous repeat behavior. The slicer controls the separate Z seam.
 
-**Match your physical nozzle.** Selecting 0.2, 0.4, 0.6 or 0.8 mm rescales relief and pitch and resets the suggested layer heights. Fine-tune after selection. Bambu projects include the diameter. The local studio looks for a matching printer variant. Check hardware, line widths and process before slicing.
+**Match your physical nozzle.** Selecting 0.2, 0.4, 0.6 or 0.8 mm scales relief, pitch, pitch presets and line width by the change in diameter. First and regular layer heights follow the new nozzle recommendations. Coarse textures support up to 2 mm relief with a 0.8 mm nozzle and 12 mm pitch. Fine textures use lower limits. Fine-tune after selection. Bambu projects include the diameter. The local studio looks for a matching printer variant. Check hardware, line widths and process before slicing.
 
 The starting values below assume a **0.4 mm nozzle**. The detail view uses a grayscale ramp on a straight wall. The dashed line in the cross section marks the original wall. The peak measurement describes sample geometry. Actual sag depends on speed, material and cooling.
 
