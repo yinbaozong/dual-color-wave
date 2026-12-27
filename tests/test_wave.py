@@ -245,7 +245,7 @@ class TestGenerate(unittest.TestCase):
 
         bounds = np.array([[-30., -2., 0.], [30., 2., 156.]])
         panel = box(-30, -2, 30, 2)
-        for z, first in [(0.1, True), (28., False)]:
+        for z, first in [(0.1, True), *((z, False) for z in (7.5, 15., 22.5, 30.))]:
             parts = dcw.frame_brace_sections(bounds, z, first, .4)
             self.assertEqual(unary_union([panel, *parts]).geom_type, "Polygon")
         feet = dcw.frame_brace_sections(bounds, 14., False, .4)

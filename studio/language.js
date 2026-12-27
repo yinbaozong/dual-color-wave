@@ -1,6 +1,10 @@
 const english = {
+  "相框打印方向": "Frame print orientation",
+  "原方向": "Original",
+  "侧放 · 转 90°": "Sideways · 90°",
+  "竖版照片侧放后用长边接触打印板，打印完成后转回竖版。": "Print portraits standing on the long edge, then turn them upright after printing.",
   "可拆支架": "Breakaway braces",
-  "框高超过 150 mm。前后各伸出 16 mm，支架只通过细连接点贴住边框。打印冷却后可沿连接处掰掉。": "Over 150 mm tall. Braces extend 16 mm forward and back. Snap the thin tabs after the print has cooled.",
+  "框高超过 150 mm。前后各伸出 16 mm，每片支架有五个均匀分布的细连接点。打印冷却后可沿连接处掰掉。": "Over 150 mm tall. Braces extend 16 mm forward and back. Each brace has five evenly spaced tabs to snap after cooling.",
   "工艺与线宽": "Process and line width",
   "相框限速 · 外墙 80、内墙 200、空驶 500 mm/s · 加速度上限 5000 mm/s²": "Photo frame caps · Outer 80, inner 200, travel 500 mm/s · Acceleration 5000 mm/s²",
   "速度和加速度沿用所选切片工艺。": "Speed and acceleration follow the selected slicer preset.",

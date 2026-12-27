@@ -25,7 +25,7 @@
 
 ### Tall frames and image orientation
 
-Keep the long edge of a landscape photo on the bed for stability. To change the direction of the printed lines, rotate the source by 90° before loading the frame and regenerate the parts. Above 150 mm overall height, four breakaway braces extend 16 mm forward and back. Each is 2.2 mm thick and 32 mm tall. A 0.8 mm gap separates the brace from the frame except at two small tabs. Snap the tabs after cooling or turn the braces off before export.
+For portrait photos, choose Sideways · 90° so the frame stands on its long edge. The studio rotates the image with the frame. Turn the finished print upright afterwards. Above 150 mm overall height, four breakaway braces extend 16 mm forward and back. Each is 2.2 mm thick and 32 mm tall. A 0.8 mm gap separates the brace from the frame except at five small tabs. Snap the tabs after cooling or turn the braces off before export.
 
 For filming, try a rounded storage box with a portrait, a cylindrical lampshade with a skyline or a curved desk sign with a silhouette. Continuous walls keep subjects legible across viewing angles.
 

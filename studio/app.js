@@ -512,10 +512,10 @@ function addFrameBraces(frameModel,dimensions){
   rib.applyMatrix4(axes)
   rib.translate(sideX*ribCenter-1.1,0,0)
   frameModel.add(new T.Mesh(rib,braceMaterial))
-  for(const atBase of [true,false]){
+  for(const height of [0,7.5,15,22.5,30]){
    const tab=new T.Mesh(new T.BoxGeometry(1,1.3,1),braceMaterial)
-   tab.position.set(sideX*ribCenter,sideY*(face+.4),atBase?0:28)
-   tab.userData.snapTab=atBase?'base':'upper'
+   tab.position.set(sideX*ribCenter,sideY*(face+.4),height)
+   tab.userData.snapTab=height===0?'base':'upper'
    frameModel.add(tab)
   }
  }
@@ -614,6 +614,27 @@ const frameTemplate=0, cupTemplate=1, vaseTemplate=2
 let imageIsDemo=true,template=vaseTemplate,chart=false,pitchChosen=false
 const modelNames=['立式相框.stl','旋纹笔筒.stl','椭圆花瓶.stl']
 let previousLength='120 mm'
+let sourceImage,frameSideways=false
+async function useImage(sideways){
+ if(sideways&&!sourceImage.rotated){
+  const canvas=document.createElement('canvas')
+  canvas.width=sourceImage.element.naturalHeight
+  canvas.height=sourceImage.element.naturalWidth
+  const ctx=canvas.getContext('2d')
+  ctx.translate(canvas.width,0)
+  ctx.rotate(Math.PI/2)
+  ctx.drawImage(sourceImage.element,0,0)
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+  if(!blob)throw Error(tr('无法旋转图片。','Could not rotate the image.'))
+  sourceImage.rotated={element:canvas,blob}
+ }
+ const selected=sideways?sourceImage.rotated:sourceImage
+ if(imageBlob===selected.blob)return
+ texture?.dispose()
+ texture=new T.Texture(selected.element)
+ texture.needsUpdate=true
+ imageBlob=selected.blob
+}
 function pitchChoices(){
  const values=styleIndex===8?[3.2,4,4.8,6]:styleIndex===1?[1,1.4,1.6,2.5]:[1,1.6,2.5,4.8]
  return values.map(value=>+(value*textureScale()).toFixed(2))
@@ -674,6 +695,13 @@ function updateGuide(){
 })
 ;[...$('templates').children].forEach((el,i)=>el.onclick=()=>load('model',null,i))
 $('length').onchange=()=>load('model',null,frameTemplate)
+$('frameOrientation').onchange=()=>{
+ if(busy){
+  $('frameOrientation').value=frameSideways?'side':'original'
+  return
+ }
+ load('model',null,frameTemplate)
+}
 $('chart').onclick=()=>load('image',null,1)
 $('mountain').onclick=()=>load('image')
 
@@ -721,7 +749,7 @@ async function request(url,file){
  return res.blob()
 }
 async function load(kind,file,preset=0){
- if(busy||kind==='model'&&!texture)return
+ if(busy||kind==='model'&&!sourceImage)return
  busy=true;$('save').disabled=true
  try{
  if(kind==='image'){
@@ -731,12 +759,15 @@ async function load(kind,file,preset=0){
  URL.revokeObjectURL($('pic').src)
  chart=!!preset; $('pic').src=url;imageIsDemo=!file;$('pn').textContent=file?.name||tr('远山松林.png')
  $('pixels').textContent=img.width+' × '+img.height+' px'
- texture?.dispose();texture=new T.Texture(img);texture.needsUpdate=true;imageBlob=blob
+ sourceImage={element:img,blob}
  if(chart){$('gamma').value=1;$('contrast').value=1;$('invert').checked=false}
  if(template===frameTemplate){busy=false;return await load('model',null,frameTemplate)}
+ await useImage(false)
  }else{
  const nextTemplate=file?-1:preset
- const ratio=texture.image.naturalWidth/texture.image.naturalHeight
+ const imageRatio=sourceImage.element.naturalWidth/sourceImage.element.naturalHeight
+ const sideways=nextTemplate===frameTemplate&&$('frameOrientation').value==='side'
+ const ratio=sideways?1/imageRatio:imageRatio
  const length=parseFloat($('length').value)
  if(nextTemplate===frameTemplate&&length*Math.min(ratio,1/ratio)<2){
   $('length').value=previousLength
@@ -750,6 +781,8 @@ async function load(kind,file,preset=0){
  geo.computeBoundingBox()
  const next=geo.boundingBox.getSize(new T.Vector3())
  if(!next.toArray().every(x=>Number.isFinite(x)&&x>0))throw Error(tr('模型尺寸无效'))
+ await useImage(sideways)
+ frameSideways=sideways
  const wasTall=template===frameTemplate&&size?.z>150.0001
  const wasFrame=template===frameTemplate
  template=nextTemplate
@@ -784,7 +817,10 @@ async function load(kind,file,preset=0){
  $('thumb').src=c.toDataURL();grid.visible=visible
  }
  sync()
- }catch(e){$('info').textContent=tr('加载失败 · ')+e.message}
+ }catch(e){
+  $('frameOrientation').value=frameSideways?'side':'original'
+  $('info').textContent=tr('加载失败 · ')+e.message
+ }
  finally{busy=false;$('save').disabled=!(imageBlob&&modelBlob)}
 }
 $('uploadModel').onclick=()=>$('model').click()
