@@ -290,7 +290,7 @@ def layer_mesh(outer, holes, bottom, top):
 
 
 def frame_brace_sections(bounds, middle, first_block, nozzle):
-    """Four removable feet, with five thin snap tabs per foot."""
+    """Four removable feet, with six thin snap tabs per foot."""
     if middle >= 32:
         return []
     face = float(bounds[1, 1])
@@ -298,7 +298,7 @@ def frame_brace_sections(bounds, middle, first_block, nozzle):
     reach = face + 16 - 13.4*middle/32
     rib_center = float(bounds[1, 0]) - 1.35
     tab_half_width = max(.68, 1.35*nozzle)/2
-    join = first_block or any(abs(middle - z) <= .35 for z in (7.5, 15, 22.5, 30))
+    join = first_block or any(abs(middle - z) <= .35 for z in (7.5, 15, 22.5, 30, 31.6))
     braces = []
     for side_x in (-1, 1):
         x = side_x*rib_center

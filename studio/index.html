@@ -15,7 +15,7 @@
 <small>竖版照片侧放后用长边接触打印板，打印完成后转回竖版。</small>
 <small id="frameInfo"></small>
 <label id="braceOption" class="option" hidden><input type="checkbox" id="frame_braces">可拆支架</label>
-<small id="braceHelp" hidden>框高超过 150 mm。前后各伸出 16 mm，每片支架有五个均匀分布的细连接点。打印冷却后可沿连接处掰掉。</small></div>
+<small id="braceHelp" hidden>框高超过 150 mm。前后各伸出 16 mm，每片支架有六个细连接点，最上方紧靠支架顶缘。打印冷却后可沿连接处掰掉。</small></div>
 <label class="upload"><input hidden type="file" id="model" aria-label="替换模型" accept=".stl,.obj,.3mf"><img id="thumb" alt=""><div><strong id="mn">立式相框.stl</strong><small id="dims">正在加载…</small></div><i data-i="replace"></i></label>
 <small id="suitability"></small>
 </section>
@@ -66,14 +66,15 @@
 <div class="tip">左键旋转　·　滚轮缩放　·　右键平移</div>
 </article>
 <aside id="properties">
-<section><h3 data-i="adjust">贴图设置<button id="reset" title="重置贴图" data-i="reset"></button></h3>
+<section><details id="imageSettings"><summary data-i="adjust">贴图设置</summary>
+<div class="image-settings-actions"><button id="reset" title="重置贴图" aria-label="重置贴图" data-i="reset"></button></div>
 <div class="tabs" id="mapping"><button class="on">柱面环绕</button><button>正面投影</button><button>侧面投影</button></div>
 <div id="wrapOptions">
 <select id="wrap_mode" aria-label="环绕方式"><option value="single">单张居中 · 留白</option><option value="blend">整圈平铺 · 柔化接缝</option><option value="legacy">原始平铺</option></select>
 <small id="wrapNote"></small></div>
 <div id="uv"></div>
 <div class="row"><label><input type="checkbox" id="flip_u">水平翻转</label><label><input type="checkbox" id="flip_v">垂直翻转</label></div>
-</section>
+</details></section>
 <section><h3 data-i="wave">表面纹理</h3>
 <div id="pitch" class="recipes"><button></button><button></button><button></button><button></button></div><small id="pitchNote"></small>
 <div id="style"></div><small id="styleHelp"></small>

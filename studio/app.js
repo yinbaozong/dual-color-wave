@@ -512,7 +512,7 @@ function addFrameBraces(frameModel,dimensions){
   rib.applyMatrix4(axes)
   rib.translate(sideX*ribCenter-1.1,0,0)
   frameModel.add(new T.Mesh(rib,braceMaterial))
-  for(const height of [0,7.5,15,22.5,30]){
+  for(const height of [0,7.5,15,22.5,30,31.6]){
    const tab=new T.Mesh(new T.BoxGeometry(1,1.3,1),braceMaterial)
    tab.position.set(sideX*ribCenter,sideY*(face+.4),height)
    tab.userData.snapTab=height===0?'base':'upper'
