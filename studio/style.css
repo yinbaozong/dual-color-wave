@@ -78,25 +78,6 @@ article{isolation:isolate;position:relative;overflow:hidden;background:radial-gr
 #pitch[hidden],#pitchNote[hidden]{display:none}
 #printer #machineLabel[hidden]{display:none}
 
-/* Translucent workspace panels over a pale mineral background. */
-body{
- background:radial-gradient(ellipse at 8% 0%,#cce6e1,transparent 50%),
-            radial-gradient(ellipse at 95% 70%,#c9dded,transparent 54%),#edf3f1;
- --line:#bfd2ce90;
-}
-header,aside,.modes,#tools,.full{
- background:rgba(255,255,255,.76);
- backdrop-filter:blur(18px) saturate(120%);
- box-shadow:inset 0 1px 1px #fff,0 4px 18px #0e463d0a;
-}
-header{border-bottom:1px solid #fff9}
-header b{font-size:20px;letter-spacing:1px;color:#133f39}
-article{background:radial-gradient(ellipse at 50% 42%,#ffffffdb,#f7fbfa42 75%)}
-.modes,#tools,.full{border:1px solid #fff;box-shadow:0 6px 22px #234a4514}
-.upload,.paint,#swatch,select,#style button{background-color:#ffffffa8;border-color:#cadaD7}
-.primary{background:linear-gradient(125deg,#098875,#036657);box-shadow:0 3px 10px #00685c26}
-.primary:hover{background:#066258}
-small{color:#546966}
 .control output{display:flex;align-items:center;gap:3px;padding:0 6px;background:#fff9;border:1px solid #cbded9}
 .control output:focus-within{outline:2px solid #148474}
 .control .exact{cursor:text;background:transparent;width:66px;border:0;color:#125047;text-align:right;font:inherit;font-variant-numeric:tabular-nums;padding:4px 0;outline:0}
@@ -106,8 +87,8 @@ small{color:#546966}
 #frameOptions .option{font-size:13px}
 @media(min-width:921px){
  main{gap:0;padding:12px}
- aside{border:1px solid #ffffffb3;border-radius:16px}
- article{border-radius:20px;margin:0 6px}
+ aside{border-radius:16px}
+ article{border-radius:20px;margin:0 12px}
 }
 @media(max-width:540px){
  header b{font-size:14px;letter-spacing:0}
@@ -118,3 +99,62 @@ small{color:#546966}
 #reliefGuide{padding:8px 10px;background:#e5f3efad;border-radius:8px;color:#306154}
 #imageSettings>summary{margin-bottom:0}
 #imageSettings .image-settings-actions{display:flex;justify-content:flex-end;margin:5px 0}
+
+/* Night studio */
+body{
+ color-scheme:dark;--a:#72efd1;--line:#ffffff16;--muted:#a7b6c8;--panel:#121a27eb;
+ color:#edf3fc;background:linear-gradient(120deg,#0b111b,#18233b 45%,#0c121e);
+ scrollbar-color:#36465b transparent;
+}
+header,aside,.modes,#tools,.full{
+ background:var(--panel);border:1px solid var(--line);
+ box-shadow:0 8px 22px #03071538;backdrop-filter:blur(20px);
+}
+header{background:#0c121ef0;border-width:0 0 1px}
+header b{font-size:clamp(14px,1.45vw,20px);letter-spacing:.04em}
+header button,.tip,small,code,.upload i,#example,.sub,.preset-label,.control label:after{color:var(--muted)}
+button{transition:background-color .16s,color .16s,border-color .16s}
+button:hover,.active,.tabs .on,#palettes .chosen,.recipes button:hover,#thinWall:hover{
+ color:var(--a);background:#254044;box-shadow:none
+}
+.primary,.primary:hover{
+ color:#08232a;background:linear-gradient(110deg,#72f2cf,#8cd9ff);
+ box-shadow:0 0 24px #62e9de22
+}
+.primary:hover{filter:brightness(1.09)}
+.primary:disabled{opacity:.65}
+article{
+ background:radial-gradient(ellipse at 17% 16%,#27616866,transparent 55%),
+ radial-gradient(ellipse at 88% 25%,#5b4fb955,transparent 58%),
+ radial-gradient(ellipse at 50% 56%,#293953,#0c1421 78%);
+ box-shadow:inset 0 0 0 1px var(--line)
+}
+.modes,#tools,.full{background:#0c1320db;border-color:#ffffff25}
+#tools{border-radius:16px}
+#tools button{border-radius:10px}
+#zoom,.control .exact,#pitch span,code{font-variant-numeric:tabular-nums}
+#info,#hint{background:#162839;border:1px solid #4e807d}
+h3 svg,summary svg,summary:after{color:var(--a)}
+.tabs:not(.modes),select,.control output,.num,.upload,.paint,#swatch,#pitch button,#style button{
+ background:#0c1420;color:#d4deec;border-color:#2a384a
+}
+.tabs button,#swatch div,#sampleCaption{color:#b9c7d9}
+#templates{gap:6px;background:none;padding:0;margin-bottom:10px}
+#templates button{flex-direction:column;gap:5px;border:1px solid #2a384a;font-size:12px;padding:10px 2px}
+#templates .on,#style .on,#pitch button.chosen,#pitch button:hover,.model-upload,.model-upload:hover{
+ background:#163737;border-color:#4dcbb4;color:var(--a)
+}
+.model-upload{padding:11px;border-style:dashed}
+.model-upload:hover,#templates button:hover,#style button:hover,.upload:hover,.paint:hover{border-color:var(--a);background-color:#1b343d}
+.upload img{background:#253344}
+#style .on svg{background:#182932}
+#style .on:after{content:'';position:absolute;right:6px;bottom:10px;width:5px;height:5px;border-radius:50%;background:var(--a)}
+#style button{position:relative}
+.recipes button,#thinWall{background:#223046;color:#c5d6f7}
+#layerGuide,#reliefGuide{background:#182f37;color:#a5dfdc}
+#layerGuide.warn,#textureNotice,#caution:not(:empty){color:#ffd397;background:#382d23;padding:8px;border-radius:8px}
+.control .exact{color:var(--a)}
+.control output:focus-within,:focus-visible{outline:2px solid var(--a)}
+input[type=range]{background:linear-gradient(to right,var(--a) var(--p),#354257 var(--p))}
+input[type=range]::-webkit-slider-thumb{background:#101926;box-shadow:0 0 8px #72efd144}
+@media(max-width:540px){header b{letter-spacing:0}.full{top:68px;padding:8px}#tools{gap:0;padding:3px}#tools button{padding:6px}}

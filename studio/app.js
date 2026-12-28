@@ -20,9 +20,10 @@ move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
 grid:'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18',
 wave:'M2 7q5-5 10 0t10 0M2 12q5-5 10 0t10 0M2 17q5-5 10 0t10 0'}
 for(const el of document.querySelectorAll('[data-i]'))el.insertAdjacentHTML('afterbegin','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="'+icons[el.dataset.i]+'"/></svg>')
+const defaultGamma=.9, defaultTilt=20
 const fields={
-uv:[['angle_offset','水平位置',-180,180,1,0,'°'],['offset_v','垂直位置',-1,1,.01,0,'%'],['scale_u','横向缩放',.1,3,.01,1,'%'],['scale_v','纵向缩放',.1,3,.01,1,'%'],['rotation','图案旋转',-180,180,1,0,'°'],['gamma','灰度校正',.2,3,.05,1,''],['contrast','图案对比度',.5,2,.05,1.2,'']],
-surface:[['max_amplitude','凸起高度',.3,4,.01,.32,' mm'],['wavelength','纹路间距',1,6,.01,1.6,' mm'],['tilt','纹路倾角',-80,80,1,0,'°'],['roundness','峰形圆润度',0,1,.05,.7,'%'],['droop','绒毛下垂感',0,1,.05,.35,'%']],
+uv:[['angle_offset','水平位置',-180,180,1,0,'°'],['offset_v','垂直位置',-1,1,.01,0,'%'],['scale_u','横向缩放',.1,3,.01,1,'%'],['scale_v','纵向缩放',.1,3,.01,1,'%'],['rotation','图案旋转',-180,180,1,0,'°'],['gamma','灰度校正',.2,3,.05,defaultGamma,''],['contrast','图案对比度',.5,2,.05,1.2,'']],
+surface:[['max_amplitude','凸起高度',.3,4,.01,.32,' mm'],['wavelength','纹路间距',1,6,.01,1.6,' mm'],['tilt','纹路倾角',-80,80,1,defaultTilt,'°'],['roundness','峰形圆润度',0,1,.05,.7,'%'],['droop','绒毛下垂感',0,1,.05,.35,'%']],
 print:[['first_height','首层高度 (mm)',.06,.4,.01,.2],['layer_height','普通层高 (mm)',.06,.4,.01,.28]]}
 let fuzz=0
 for(const [group,list] of Object.entries(fields))for(const [id,name,min,max,step,value] of list){
@@ -93,7 +94,7 @@ for(const [id,text] of Object.entries({
 }))hint($(id).closest('.control'),text)
 surfaces.forEach(([key,label,,,description],i)=>{
  let button=document.createElement('button')
- let svg='<svg viewBox="0 0 80 36" preserveAspectRatio="none"><rect width="80" height="36" fill="#edf3f1"/>'
+ let svg='<svg viewBox="0 0 80 36" preserveAspectRatio="none"><rect width="80" height="36" fill="#192433"/>'
  if(key==='carbon'){
   svg+='<rect width="80" height="36" fill="#202327"/>'
   for(let y=0;y<6;y++)for(let x=-4;x<14;x++){
@@ -109,7 +110,7 @@ surfaces.forEach(([key,label,,,description],i)=>{
    let v=[Math.cos(h),Math.sin(a),Math.sin(a+2*Math.sin(y*7.3)+Math.cos(x)),Math.sin(a)*Math.cos(h),Math.sin(a+2.2*Math.abs(Math.cos(h*.5))),2*(.5+.5*Math.sin(a)*Math.cos(h*.5))**2-1,Math.sin(a+2.4*Math.asin(Math.sin(h*.5))),Math.sin(a+3.4*Math.sin(h*.55))][i]
    path+=(x?'L':'M')+x+' '+(y+1+v*t*2).toFixed(2)
   }
-  svg+='<path d="'+path+'" fill="none" stroke="#24675e" stroke-width="1.05"/>'
+  svg+='<path d="'+path+'" fill="none" stroke="#93dcd6" stroke-width="1.05"/>'
  }
  button.innerHTML=svg+'</svg>'+label
  if(i===styleIndex)button.className='on'
@@ -160,7 +161,7 @@ function applySurface(i,amp,spacing,roundness=.7,droop=.35,smoothing=.45){
  tuneLimits()
  $('max_amplitude').value=(amp*scale).toFixed(2)
  $('roundness').value=roundness;$('droop').value=droop;smoothAmount=smoothing
- $('tilt').value=0
+ $('tilt').value=defaultTilt
  $('styleHelp').textContent=tr(surfaces[i][4])
  sync()
 }
@@ -348,7 +349,7 @@ for(const [id,colors] of Object.entries(palettes)){
    const profile=$('format').value==='bambu'?options[$('machine').value]:null
    $('layer_height').value=Math.min(height,profile?.max??height)
    $('first_height').value=first
-   $('gamma').value=1;$('contrast').value=1
+   $('gamma').value=chart?1:defaultGamma;$('contrast').value=1
    setProcesses()
   }
   sync()
@@ -389,9 +390,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2))
 camera.up.set(0,0,1)
 const controls=new OrbitControls(camera,canvas)
 controls.autoRotateSpeed=1
-const grid=new T.GridHelper(800,80,0x9eb1b2,0xaababa)
+const grid=new T.GridHelper(800,80,0x74eade,0x7895b8)
 grid.rotation.x=Math.PI/2
-grid.material.transparent=true;grid.material.opacity=.28
+grid.material.transparent=true;grid.material.opacity=.21
 const shadowCanvas=document.createElement('canvas')
 shadowCanvas.width=shadowCanvas.height=256
 let ctx=shadowCanvas.getContext('2d'),gradient=ctx.createRadialGradient(128,128,0,128,128,128)
@@ -757,6 +758,7 @@ async function load(kind,file,preset=0){
  const url=URL.createObjectURL(blob),img=new Image()
  img.src=url;await img.decode()
  URL.revokeObjectURL($('pic').src)
+ if(chart&&!preset){$('gamma').value=defaultGamma;$('contrast').value=1.2}
  chart=!!preset; $('pic').src=url;imageIsDemo=!file;$('pn').textContent=file?.name||tr('远山松林.png')
  $('pixels').textContent=img.width+' × '+img.height+' px'
  sourceImage={element:img,blob}

@@ -53,13 +53,13 @@ export function frame(ratio,longSide){
 
 export function penCup(){
  // Follow the same shallow twist inside and outside to keep the wall uniform.
- const height=96, base=1.8, wall=1.85
+ const height=115, base=1.8, wall=1.85
  const ring=(z,offset)=>Array.from({length:144},(_,i)=>{
   const a=i*Math.PI/72
-  const r=37-.9*Math.sin(Math.PI*z/height)+.48*Math.cos(8*a-z*.037)-offset
+  const r=44.52-.9*Math.sin(Math.PI*z/height)+.48*Math.cos(8*a-z*.037)-offset
   return [r*Math.cos(a),r*Math.sin(a),z]
  })
- const heights=Array.from({length:41},(_,i)=>i*2.4)
+ const heights=Array.from({length:41},(_,i)=>i*height/40)
  const outer=heights.map(z=>ring(z,0))
  const inner=heights.slice(1).reverse().map(z=>ring(z,wall))
  return loft([...outer,...inner,ring(base,wall)])

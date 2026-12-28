@@ -2,13 +2,13 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>双色打印工作台</title><link rel="stylesheet" href="./style.css">
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
-<header><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#117966" stroke-width="3.3" stroke-linecap="round"><path d="M3 12Q9 3 18 9T33 6M3 20Q9 11 18 17T33 14M3 28Q9 19 18 25T33 22"/></svg><b>双色打印工作台</b><div class="space"></div><button id="language" type="button">English</button><button id="help" data-i="help">使用指南</button><button class="primary" id="save" data-i="download" disabled>导出 3MF</button></header>
+<header><svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 26L20 35L36 26" stroke="#a89aff"/><path d="M4 19L20 28L36 19" stroke="#8bceff"/><path d="M4 12L20 21L36 12L20 4Z" stroke="#69f5d2"/></svg><b>双色打印工作台</b><div class="space"></div><button id="language" type="button">English</button><button id="help" data-i="help">使用指南</button><button class="primary" id="save" data-i="download" disabled>导出 3MF</button></header>
 <main>
 <aside>
 <section><h3 data-i="cube">模型</h3>
 <button id="uploadModel" class="model-upload" type="button" data-i="upload">上传模型</button>
 <div class="preset-label">预设模型</div>
-<div id="templates" class="tabs"><button class="on">相框</button><button>旋纹笔筒</button><button>花瓶</button></div>
+<div id="templates" class="tabs"><button class="on"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2 5H26V23H2ZM5 8H23V20H5ZM6 18L11 13L15 17L18 14L22 18M18 11h1"/></svg>相框</button><button><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5 6Q14 0 23 6Q14 12 5 6V22Q14 28 23 22V6M6 19Q10 17 13 9M10 23Q16 19 19 9M17 24Q20 21 23 15"/></svg>旋纹笔筒</button><button><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M9 4Q14 1 19 4Q14 7 9 4C13 12 1 13 8 24Q14 26 20 24C27 13 15 12 19 4M11 22Q8 18 12 13"/></svg>花瓶</button></div>
 <div id="frameOptions" hidden><label for="length">照片长边</label><select id="length"><option>60 mm</option><option selected>120 mm</option><option>150 mm</option><option>180 mm</option></select>
 <label for="frameOrientation">相框打印方向</label>
 <select id="frameOrientation"><option value="original">原方向</option><option value="side">侧放 · 转 90°</option></select>

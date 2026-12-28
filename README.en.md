@@ -17,7 +17,7 @@
 
 ## Choose a model and pitch
 
-- **Vase and Pen cup** suit wraparound art. The 96 mm cup is about 75 mm across, with a 1.85 mm twisted wall and a 1.8 mm base. The oval vase is 115 mm tall. You can also upload a model.
+- **Vase and Pen cup** suit wraparound art. The 115 mm cup is about 90 mm across, with a 1.85 mm twisted wall and a 1.8 mm base. The oval vase is 115 mm tall. You can also upload a model.
 - **Frame** fits the image aspect ratio. Select a 60, 120, 150 or 180 mm long edge. A 3 mm border surrounds the image on each side. Only the front panel receives relief. Print upright. The panel is 3 mm thick and the frame is 4 mm thick. Photo frame projects enable a 5 mm outer brim by default. For generic files, enable it in your slicer.
 - **Gray test chart** gives a repeatable comparison. Try the frame at 1 and 2.5 mm pitch with the other settings unchanged. Count distinguishable tones in the 11 steps, inspect sphere shading and compare horizontal and vertical bars. This is a relative test, without photometric calibration.
 - **Fine Ridge** offers 1, 1.4, 1.6 and 2.5 mm pitches with a 0.4 mm nozzle. Start at 1.4 mm for a photo. Pitch controls the distance between peaks. Choose Smooth to remove the periodic ridges.
