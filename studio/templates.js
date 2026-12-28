@@ -84,3 +84,52 @@ export async function target(){
  }
  return new Promise(resolve=>c.toBlob(resolve))
 }
+
+// Original print sample. Broad silhouettes and heavy contours survive two-tone sampling.
+export function crowd(){
+ const c=document.createElement('canvas'),p=c.getContext('2d')
+ c.width=1920;c.height=1080
+ p.scale(2,2)
+ const ink='#191632',white='#fffcea'
+ p.fillStyle=ink;p.fillRect(0,0,960,540)
+ p.lineJoin=p.lineCap='round';p.strokeStyle=ink
+ function shape(path,fill,width=9){
+  const a=new Path2D(path)
+  if(fill){p.fillStyle=fill;p.fill(a)}
+  if(width){p.lineWidth=width;p.stroke(a)}
+ }
+ function dot(x,y,r,color,width=0,ry=r){
+  p.beginPath();p.ellipse(x,y,r,ry,0,0,Math.PI*2);p.fillStyle=color;p.fill()
+  if(width){p.lineWidth=width;p.stroke()}
+ }
+ const cast=[
+  [96,136,-10,'#ffd72a'],[342,132,7,'#ff506b'],[581,120,-7,'#38e7cb'],[838,147,12,'#ff9829'],
+  [88,410,9,'#6380ff'],[328,390,-10,'#a8f439'],[588,425,6,'#ff76ce'],[849,386,-9,'#ffe44c']
+ ]
+ cast.forEach(([x,y,a,color],i)=>{
+  p.save();p.translate(x,y);p.rotate(a*Math.PI/180)
+  if(i%3===0){
+   shape('M0 -100 Q-30 -154 30 -170',null,12);dot(30,-170,21,'#ff5267',8)
+  }else if(i%3===1){
+   for(const side of [-1,1])dot(side*86,-104,43,color,11,57)
+  }else shape('M-112 -48 L-118 -151 L-42 -95 L57 -95 L118 -147 L110 -36Z',white)
+  shape('M-143 226 L-141 15 C-140 -164 132 -178 141 10 L150 226Z',color,12)
+  for(const side of [-1,1]){
+   dot(side*94,39,22,'#ed4855',0,12)
+   if((i===3||i===5)&&side===1){shape('M26 -5 Q53 -41 80 -5',null,13);continue}
+   const xx=side*51
+   dot(xx,-12,51,white,10,57)
+   const u=xx+[13,-12,8,-6,14,-8,-10,6][i],v=i>3?-21:0
+   dot(u,v,25,ink);dot(u-7,v-8,8,white)
+  }
+  if(i===2||i===6)dot(0,79,22,ink,0,29)
+  else if(i===1||i===4||i===7)shape('M-44 62 Q0 114 44 62',null,12)
+  else{
+   shape('M-57 58 Q0 70 57 58 C49 133 -44 133 -57 58Z',ink)
+   shape('M-30 99 Q0 77 30 99 Q0 122 -30 99','#ff6686',0)
+   shape('M-31 65 L-30 81 L-10 81 L-8 66',white,0)
+  }
+  p.restore()
+ })
+ return new Promise(resolve=>c.toBlob(resolve,'image/png'))
+}

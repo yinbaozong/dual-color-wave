@@ -2,7 +2,7 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>双色打印工作台</title><link rel="stylesheet" href="./style.css">
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
-<header><svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 26L20 35L36 26" stroke="#a89aff"/><path d="M4 19L20 28L36 19" stroke="#8bceff"/><path d="M4 12L20 21L36 12L20 4Z" stroke="#69f5d2"/></svg><b>双色打印工作台</b><div class="space"></div><button id="language" type="button">English</button><button id="help" data-i="help">使用指南</button><button class="primary" id="save" data-i="download" disabled>导出 3MF</button></header>
+<header><svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 26L20 35L36 26" stroke="#a89aff"/><path d="M4 19L20 28L36 19" stroke="#8bceff"/><path d="M4 12L20 21L36 12L20 4Z" stroke="#69f5d2"/></svg><b>双色打印工作台</b><div class="space"></div><button type="button" id="theme" aria-label="切换日夜模式" title="切换日夜模式"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="moon" d="M21 14A9.5 9.5 0 0 1 10 3A9.5 9.5 0 1 0 21 14Z"/></svg></button><button id="language" type="button">English</button><button id="help" data-i="help">使用指南</button><button class="primary" id="save" data-i="download" disabled>导出 3MF</button></header>
 <main>
 <aside>
 <section><h3 data-i="cube">模型</h3>
@@ -20,8 +20,8 @@
 <small id="suitability"></small>
 </section>
 <section><h3 data-i="image">纹理图像</h3>
-<label class="upload photo"><input hidden type="file" id="image" aria-label="替换图片" accept="image/*"><img id="pic" alt=""><div><strong id="pn">远山松林.png</strong><small id="pixels"></small></div><i data-i="replace"></i></label>
-<div class="recipes" id="examples"><button id="mountain">远山松林</button><button id="chart">灰度测试卡</button></div>
+<label class="upload photo"><input hidden type="file" id="image" aria-label="替换图片" accept="image/*"><img id="pic" alt=""><div><strong id="pn">怪兽合照.png</strong><small id="pixels"></small></div><i data-i="replace"></i></label>
+<div class="recipes" id="examples"><button id="crowd">怪兽合照</button><button id="mountain">远山松林</button><button id="chart">灰度测试卡</button></div>
 <small id="chartNote" hidden>对比 11 级灰阶、连续渐变、球体阴影和横竖细线。</small>
 <div class="row sub"><span data-i="check">自动灰度</span><label><input type="checkbox" id="invert">反相</label></div>
 </section>

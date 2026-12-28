@@ -36,6 +36,8 @@ const english = {
   "旋纹笔筒": "Pen cup",
   "相框": "Frame",
   "照片长边": "Photo long edge",
+  "怪兽合照": "Monster crew",
+  "怪兽合照.png": "Monster crew.png",
   "远山松林": "Landscape",
   "灰度测试卡": "Gray test chart",
   "对比 11 级灰阶、连续渐变、球体阴影和横竖细线。": "Compare 11 gray steps, a ramp, sphere shading and horizontal and vertical lines.",

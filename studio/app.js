@@ -1,4 +1,4 @@
-import {frame,penCup,target,vase} from './templates.js'
+import {crowd,frame,penCup,target,vase} from './templates.js'
 import {paintSwatch} from './swatch.js'
 import * as T from 'three'
 import {bindLanguage, language, tr} from './language.js'
@@ -391,8 +391,24 @@ camera.up.set(0,0,1)
 const controls=new OrbitControls(camera,canvas)
 controls.autoRotateSpeed=1
 const grid=new T.GridHelper(800,80,0x74eade,0x7895b8)
+function setTheme(day){
+ document.body.classList.toggle('day',day)
+ $('theme').title=tr('切换日夜模式','Toggle light / dark mode')
+ $('theme').setAttribute('aria-label',$('theme').title)
+ $('theme').setAttribute('aria-pressed',String(!day))
+ grid.material.opacity=day?.34:.21
+}
+let theme
+try{theme=localStorage.getItem('studioTheme')}catch{}
+setTheme(theme?theme==='day':!matchMedia('(prefers-color-scheme: dark)').matches)
+$('theme').onclick=()=>{
+ const day=!document.body.classList.contains('day')
+ setTheme(day)
+ try{localStorage.setItem('studioTheme',day?'day':'night')}catch{}
+ draw()
+}
 grid.rotation.x=Math.PI/2
-grid.material.transparent=true;grid.material.opacity=.21
+grid.material.transparent=true
 const shadowCanvas=document.createElement('canvas')
 shadowCanvas.width=shadowCanvas.height=256
 let ctx=shadowCanvas.getContext('2d'),gradient=ctx.createRadialGradient(128,128,0,128,128,128)
@@ -612,7 +628,7 @@ function updateLayerNote(layers = lastPreviewLayers){
  warnings()
 }
 const frameTemplate=0, cupTemplate=1, vaseTemplate=2
-let imageIsDemo=true,template=vaseTemplate,chart=false,pitchChosen=false
+let sampleName='怪兽合照.png',template=vaseTemplate,chart=false,pitchChosen=false
 const modelNames=['立式相框.stl','旋纹笔筒.stl','椭圆花瓶.stl']
 let previousLength='120 mm'
 let sourceImage,frameSideways=false
@@ -704,7 +720,8 @@ $('frameOrientation').onchange=()=>{
  load('model',null,frameTemplate)
 }
 $('chart').onclick=()=>load('image',null,1)
-$('mountain').onclick=()=>load('image')
+$('mountain').onclick=()=>load('image',null,2)
+$('crowd').onclick=()=>load('image')
 
 function translateProgress(message){
  const match=message.match(/截面 (\d+) \/ (\d+)/)
@@ -754,12 +771,15 @@ async function load(kind,file,preset=0){
  busy=true;$('save').disabled=true
  try{
  if(kind==='image'){
- let blob=file?await request('/image',file):preset?await target():await landscape()
+ let blob=file?await request('/image',file):preset===1?await target():preset===2?await landscape():await crowd()
  const url=URL.createObjectURL(blob),img=new Image()
  img.src=url;await img.decode()
  URL.revokeObjectURL($('pic').src)
- if(chart&&!preset){$('gamma').value=defaultGamma;$('contrast').value=1.2}
- chart=!!preset; $('pic').src=url;imageIsDemo=!file;$('pn').textContent=file?.name||tr('远山松林.png')
+ if(chart&&preset!==1){$('gamma').value=defaultGamma;$('contrast').value=1.2}
+ chart=preset===1
+ sampleName=file?null:['怪兽合照.png','灰度测试卡','远山松林.png'][preset]
+ $('pic').src=url;$('pn').textContent=file?.name||tr(sampleName)+(chart?'.png':'')
+ ;[...$('examples').children].forEach(b=>b.classList.toggle('chosen',!file&&b.id===['crowd','chart','mountain'][preset]))
  $('pixels').textContent=img.width+' × '+img.height+' px'
  sourceImage={element:img,blob}
  if(chart){$('gamma').value=1;$('contrast').value=1;$('invert').checked=false}
@@ -950,6 +970,7 @@ $('save').onclick=async()=>{
  finally{busy=false;$('save').disabled=false}
 }
 bindLanguage($('language'),()=>{
+ setTheme(document.body.classList.contains('day'))
  changeFormat()
  updateLayerNote()
  if(model)updateSwatch()
@@ -958,7 +979,7 @@ bindLanguage($('language'),()=>{
  if(summary&&currentResult)summary.textContent=exportSummary(currentResult,summary.dataset.outdated==='true')
  if($('reliefSummary')&&currentResult)$('reliefSummary').textContent=reliefSummary(currentResult.reduced)
  $('hint').hidden=true
- if(imageIsDemo)$('pn').textContent=tr('远山松林.png')
+ if(sampleName)$('pn').textContent=tr(sampleName)+(chart?'.png':'')
  updateGuide()
  for(const element of document.querySelectorAll('[data-hint]'))
   element.setAttribute('aria-description', tr(element.dataset.hint))
