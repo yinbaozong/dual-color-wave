@@ -23,12 +23,13 @@ for(const el of document.querySelectorAll('[data-i]'))el.insertAdjacentHTML('aft
 const defaultGamma=.9, defaultTilt=20
 const fields={
 uv:[['angle_offset','水平位置',-180,180,1,0,'°'],['offset_v','垂直位置',-1,1,.01,0,'%'],['scale_u','横向缩放',.1,3,.01,1,'%'],['scale_v','纵向缩放',.1,3,.01,1,'%'],['rotation','图案旋转',-180,180,1,0,'°'],['gamma','灰度校正',.2,3,.05,defaultGamma,''],['contrast','图案对比度',.5,2,.05,1.2,'']],
-surface:[['max_amplitude','凸起高度',.3,4,.01,.32,' mm'],['wavelength','纹路间距',1,6,.01,1.6,' mm'],['tilt','纹路倾角',-80,80,1,defaultTilt,'°'],['roundness','峰形圆润度',0,1,.05,.7,'%'],['droop','绒毛下垂感',0,1,.05,.35,'%']],
+surface:[['max_amplitude','凸起高度',.3,4,.01,.6,' mm'],['wavelength','纹路间距',1,6,.01,1.6,' mm'],['tilt','纹路倾角',-80,80,1,defaultTilt,'°'],['roundness','峰形圆润度',0,1,.05,.7,'%'],['droop','绒毛下垂感',0,1,.05,.35,'%']],
 print:[['first_height','首层高度 (mm)',.06,.4,.01,.2],['layer_height','普通层高 (mm)',.06,.4,.01,.28]]}
 let fuzz=0
 for(const [group,list] of Object.entries(fields))for(const [id,name,min,max,step,value] of list){
  let input='<input id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'" '
- $(group).insertAdjacentHTML('beforeend','<div class="control"><div><label for="'+id+'">'+name+'</label>'+(group==='print'?input+'class="num" type="number"></div>':'<output></output></div>'+input+'type="range">')+'</div>')
+ const host=['gamma','contrast'].includes(id)?'tone':group
+ $(host).insertAdjacentHTML('beforeend','<div class="control"><div><label for="'+id+'">'+name+'</label>'+(group==='print'?input+'class="num" type="number"></div>':'<output></output></div>'+input+'type="range">')+'</div>')
 }
 // Keep the slider as the single source for preview and export.
 for(const [id,name,,,,,unit] of [...fields.uv,...fields.surface]){
@@ -52,15 +53,15 @@ for(const [id,name,,,,,unit] of [...fields.uv,...fields.surface]){
  }
 }
 const surfaces=[
- ['smooth','平滑',.3,2,'沿灰度连续起伏，不添加周期纹路。'],
- ['micro','微凸',.32,1.6,'细密直纹，适合照片和浅浮雕。'],
- ['fur','绒毛',.52,4.8,'逐层错开短波峰，形成细碎的绒毛感。'],
- ['diamond','菱格',.55,5.2,'交叉的斜纹围出菱形，适合表现规则的几何质感。'],
- ['scale','鱼鳞',.32,4.5,'成排弧纹层叠，适合曲面容器。'],
- ['pearl','珠点',.4,4.2,'在间隔的层上形成错落圆点。'],
- ['chevron','人字',.32,3.8,'反复改变纹路方向，形成折线。'],
- ['ripple','流波',.58,6.4,'让波峰沿周向起伏，形成流动曲线。'],
- ['carbon','碳纤维',.48,4.8,'黑灰斜纹，两上两下错位交织。使用灰色和黑色耗材，图片会淡化。']
+ ['smooth','平滑',.6,2,'沿灰度连续起伏，不添加周期纹路。'],
+ ['micro','微凸',.6,1.6,'连续细纹，适合保留照片轮廓和小字。'],
+ ['fur','绒毛',.8,4.8,'波峰逐层错开并向下收尖，适合突出毛簇触感。'],
+ ['diamond','菱格',.6,5.2,'交叉的斜纹围出菱形，适合表现规则的几何质感。'],
+ ['scale','鱼鳞',.6,4.5,'成排弧纹层叠，适合曲面容器。'],
+ ['pearl','珠点',.6,4.2,'在间隔的层上形成错落圆点。'],
+ ['chevron','人字',.6,3.8,'反复改变纹路方向，形成折线。'],
+ ['check','棋盘',.6,5.6,'方块交替凸起，适合大面积几何装饰。'],
+ ['carbon','碳纤维',.8,4.8,'黑灰斜纹，两上两下错位交织。使用灰色和黑色耗材，图片会淡化。']
 ]
 let styleIndex=1,options={},currentResult=null
 function hint(el,text){
@@ -107,7 +108,7 @@ surfaces.forEach(([key,label,,,description],i)=>{
   for(let x=0;x<=80;x++){
    const a=x*.39,h=y*.31
    let t=i===0?0:i===2?.7:1
-   let v=[Math.cos(h),Math.sin(a),Math.sin(a+2*Math.sin(y*7.3)+Math.cos(x)),Math.sin(a)*Math.cos(h),Math.sin(a+2.2*Math.abs(Math.cos(h*.5))),2*(.5+.5*Math.sin(a)*Math.cos(h*.5))**2-1,Math.sin(a+2.4*Math.asin(Math.sin(h*.5))),Math.sin(a+3.4*Math.sin(h*.55))][i]
+   let v=[Math.cos(h),Math.sin(a),Math.sin(a+2*Math.sin(y*7.3)+Math.cos(x)),Math.sin(a)*Math.cos(h),Math.sin(a+2.2*Math.abs(Math.cos(h*.5))),2*(.5+.5*Math.sin(a)*Math.cos(h*.5))**2-1,Math.sin(a+2.4*Math.asin(Math.sin(h*.5))),Math.tanh(3*Math.sin(a))*Math.tanh(3*Math.cos(h))][i]
    path+=(x?'L':'M')+x+' '+(y+1+v*t*2).toFixed(2)
   }
   svg+='<path d="'+path+'" fill="none" stroke="#93dcd6" stroke-width="1.05"/>'
@@ -118,8 +119,6 @@ surfaces.forEach(([key,label,,,description],i)=>{
 })
 $('styleHelp').textContent=surfaces[1][4]
 hint($('swatch'),'橙色标记处从侧面看，虚线是原墙面。线条越过虚线越远，凸起越明显。')
-hint($('wide'),'用更宽的菱格突出曲面纹理。')
-hint($('tuft'),'高外凸、强下垂的实验纹理。先试印一小段。')
 hint($('thinWall'),'为薄壁杯应用绒毛、平滑和可变线宽。建议在切片器里试两圈墙。')
 const nozzleHeights={'0.2':[.12,.12],'0.4':[.28,.2],'0.6':[.32,.24],'0.8':[.4,.32]}
 const referenceNozzle=.4
@@ -138,12 +137,6 @@ function tuneLimits(){
  const nozzle=+$('nozzle').value
  relief.min=(.3*scale).toFixed(2)
  relief.max=(styleIndex===2?Math.min(4,7.5*nozzle):5*nozzle).toFixed(2)
-}
-function reliefForFineDetail(){
- const scale=textureScale()
- const referencePitch=+$('wavelength').value/scale
- const referenceLimit=styleIndex===0 ? .45 : .35+.13*(referencePitch-1)
- return +(referenceLimit*scale).toFixed(2)
 }
 function applySurface(i,amp,spacing,roundness=.7,droop=.35,smoothing=.45){
  const scale=textureScale()
@@ -165,11 +158,9 @@ function applySurface(i,amp,spacing,roundness=.7,droop=.35,smoothing=.45){
  $('styleHelp').textContent=tr(surfaces[i][4])
  sync()
 }
-$('wide').onclick=()=>applySurface(3,.72,6,.95,.35,.65)
-$('tuft').onclick=()=>applySurface(2,1.2,5.6,.9,.9,.55)
 $('thinWall').onclick=()=>{
  $('wall_generator').value='arachne';$('gap_filter').checked=false
- applySurface(2,.52,4.8,.7,.35,.65)
+ applySurface(2,.8,4.8,.35,.85,.45)
 }
 function chooseNozzle(value){
  const [height,first]=nozzleHeights[value]
@@ -375,9 +366,6 @@ function warnings(){
  const {min,max}=profile||{min:+(nozzle*.2).toFixed(3),max:+(nozzle*.7).toFixed(3)}
  if(['first_height','layer_height'].some(key=>+$(key).value<min||+$(key).value>max))
   messages.push(tr(`参考层高范围 ${min}–${max} mm。请核对喷嘴工艺。`,`Suggested range ${min}–${max} mm. Verify the nozzle profile.`))
- const relief=+$('max_amplitude').value
- if(relief>1.375*nozzle)messages.push(tr('大幅凸起可能造成悬空和毛刺。'))
- else if(relief>reliefForFineDetail())messages.push(tr('当前凸起较深，图案细节可能变弱。','Deep relief may soften image detail.'))
  $('caution').textContent=messages.join(' ')
  $('changes').classList.toggle('warn',!!messages.length)
  if(messages.length)$('changes').textContent+=' '+messages[0]
@@ -471,7 +459,7 @@ float h=6.2831853*pos.z/wavelength;
 float fly=sin(13.*theta+h*.5)*.65+1.5*sin(h);
 if(kind==4.)phase+=2.2*abs(cos(h*.5));
 if(kind==6.)phase+=2.4*asin(sin(h*.5));
-if(kind==7.)phase+=3.4*sin(h*.55+(photo>0.?0.:3.*theta));
+
 float offset=mod(b,2.)*3.14159265;
 phase+=offset*attenuation;
 float pattern=phase+fuzz*fly;
@@ -479,6 +467,10 @@ float peakHeight=pow(.5+.5*sin(pattern),mix(1.+1.5*fuzz,.65,roundness));
 if(kind==0.)peakHeight=.5;
 if(kind==3.)peakHeight=pow(.5+.5*sin(phase)*cos(h),1.6-roundness);
 if(kind==5.)peakHeight=pow(.5+.5*sin(phase)*cos(h*.5),3.-1.5*roundness);
+if(kind==7.){
+ float k=5.-3.*roundness;
+ peakHeight=.5+.5*tanh(k*sin(phase))*tanh(k*cos(h));
+}
 if(kind==8.){
  float row=floor(2.*h/3.14159265);
  float weave=tanh((5.-3.*roundness)*sin(phase-row*1.57079633));
@@ -660,11 +652,7 @@ function updateGuide(){
  const pitch=+$('wavelength').value
  const pitches=pitchChoices()
  const idx=pitches.indexOf(pitch)
- const limit=+$('max_amplitude').max
- $('reliefGuide').textContent=tr(
-  `凸起上限 ${limit} mm。想保留细节，建议先试 ${reliefForFineDetail()} mm 以内。点击数值可直接输入。`,
-  `Relief limit ${limit} mm. For fine detail, start at or below ${reliefForFineDetail()} mm. Click a value to type.`
- )
+ $('reliefGuide').textContent=styleIndex===0?tr('平滑模式的理论最大外凸约为设定值的 61%。','Smooth mode peaks at about 61% of the setting.'):''
  for(const id of ['wavelength','tilt','roundness'])$(id).closest('.control').hidden=styleIndex===0
  $('pitch').hidden=$('pitchNote').hidden=styleIndex===0
  const labels=styleIndex===8?tr('密织 紧致 标准 宽织','Dense Tight Regular Wide'):tr('精细 细腻 均衡 质感','Fine Soft Even Bold')
@@ -817,7 +805,7 @@ async function load(kind,file,preset=0){
  }
  if(template===frameTemplate&&!wasFrame){
   pitchChosen=false
-  applySurface(1,.34,1,.75,0,.25)
+  applySurface(1,.6,1,.75,0,.25)
  }
  size=next;modelBlob=blob;geo.center();geo.translate(0,0,size.z/2);geo.computeVertexNormals()
  if(model){scene.remove(model);model.traverse(part=>part.geometry.dispose())}
@@ -876,10 +864,10 @@ tabs(q('.modes'),async i=>{
 tabs($('mapping'),i=>{mapping=i;sync()})
 $('wavelength').oninput=()=>{pitchChosen=true}
 tabs($('style'),i=>{
- if(i===8||styleIndex===8||i===0)pitchChosen=false
+ if([0,2,7,8].includes(i)||[2,7,8].includes(styleIndex))pitchChosen=false
  const photo=template===frameTemplate&&i===1
  const spacing=pitchChosen&&i!==8?+$('wavelength').value/textureScale():photo?1:surfaces[i][3]
- applySurface(i,photo?.34:surfaces[i][2],spacing,photo?.75:.7,.35,i===2?.65:photo?.25:.45)
+ applySurface(i,surfaces[i][2],spacing,i===2?.35:photo?.75:.7,i===2?.85:.35,photo?.25:.45)
 })
 $('swap').onclick=()=>{let a=$('color1');[a.value,$('color2').value]=[$('color2').value,a.value];sync()}
 $('reset').onclick=()=>{for(let [k,,,,,v] of fields.uv)$(k).value=v;for(let k of ['flip_u','flip_v','invert'])$(k).checked=false;$('wrap_mode').value='single';$('mapping').children[template===frameTemplate?1:0].click()}
@@ -923,6 +911,7 @@ $('save').onclick=async()=>{
  form.set('smoothing',smoothAmount)
  form.set('frame_braces',$('frame_braces').checked?'1':'0')
  form.set('brim',$('brim').checked?'1':'0')
+ form.set('skip_overhang',$('skipOverhang').checked?'1':'0')
  form.set('prime_tower',$('prime_tower').checked?'1':'0')
  form.set('texture',surfaces[styleIndex][0])
  form.set('machine',$('machine').value);form.set('process',$('process').value)

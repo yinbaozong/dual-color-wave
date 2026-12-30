@@ -195,3 +195,8 @@ body.day{
 .day input[type=range]{background:linear-gradient(to right,var(--a) var(--p),#d3dfe9 var(--p))}
 .day input[type=range]::-webkit-slider-thumb{background:white}
 @media(max-width:450px){header{gap:1px}header button{padding:4px}header #help svg,header #save svg{display:none}header .primary{padding:8px 5px}}
+
+#imageSettings{margin-top:14px}
+#imageSettings summary{font-size:13px;color:var(--a)}
+#pitch[hidden]{display:none}
+#reliefGuide:empty{display:none}

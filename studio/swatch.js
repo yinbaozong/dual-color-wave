@@ -10,7 +10,7 @@ function ridge(p,phase,z){
  if(p.kind===4)phase+=2.2*abs(cos(h*.5))
  if(p.kind===5)return (.5+.5*sin(phase)*cos(h*.5))**(3-1.5*r)
  if(p.kind===6)phase+=2.4*Math.asin(sin(h*.5))
- if(p.kind===7)phase+=3.4*sin(h*.55)
+ if(p.kind===7)return .5+.5*Math.tanh((5-3*r)*sin(phase))*Math.tanh((5-3*r)*cos(h))
  if(p.kind===8){
   const weave=Math.tanh((5-3*r)*sin(phase-Math.floor(2*h/PI)*PI/2))
   return .5+.5*weave*(.83+.17*cos(8*phase))

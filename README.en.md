@@ -6,13 +6,13 @@
 
 [![Tests](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml/badge.svg)](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![The studio previews a mountain and pine forest image on a frame.](docs/images/studio-preview.png)
+![The studio previews the Monster Crew image on a frame.](docs/images/studio-preview.png)
 
 ## From the demo to a first print
 
-1. **Open the studio.** A photo frame and landscape are loaded by default. Use the language button in the header to switch between English and Simplified Chinese. The online version downloads a browser runtime on first use and processes models and images on your device.
+1. **Open the studio.** A photo frame and Monster Crew are loaded by default. Use the header to switch themes and the language button to switch between English and Simplified Chinese. The online version downloads a browser runtime on first use and processes models and images on your device.
 2. **Replace the model and image.** Drop a watertight STL, OBJ, or 3MF and a bitmap such as PNG, JPEG, BMP, or WebP. Color images are converted to grayscale and transparency is treated as white. Try Cylindrical for vessels and Front or Side projection for flatter objects.
-3. **Adjust the layout and texture.** Left drag orbits, right drag pans, and scrolling zooms. Select the four-arrow tool to move the image directly. Adjust offsets, scale, rotation, gamma and contrast. Choose Smooth, Fine Ridge, Fur, Diamond, Scales, Pearls, Chevron, Ripples or Carbon Twill. Each preset has a swatch and a hover description.
+3. **Adjust the layout and texture.** Left drag orbits, right drag pans, and scrolling zooms. Select the four-arrow tool to move the image directly. Gamma and contrast are visible in Image settings. Expand Position, size and rotation to adjust projection, offsets, scale, rotation and flips. Choose Smooth, Fine Ridge, Fur, Diamond, Scales, Pearls, Chevron, Checkerboard or Carbon Twill. Each preset has a swatch and a hover description.
 4. **Choose two colors and export.** Color 1 represents the light parts of the image and color 2 represents the dark parts. Select Exported Mesh to inspect the generated geometry, then set up both filaments in your slicer.
 
 ## Choose a model and pitch
@@ -21,7 +21,7 @@
 - **Frame** fits the image aspect ratio. Select a 60, 120, 150 or 180 mm long edge. A 3 mm border surrounds the image on each side. Only the front panel receives relief. Print upright. The panel is 3 mm thick and the frame is 4 mm thick. Photo frame projects enable a 5 mm outer brim by default. For generic files, enable it in your slicer.
 - **Gray test chart** gives a repeatable comparison. Try the frame at 1 and 2.5 mm pitch with the other settings unchanged. Count distinguishable tones in the 11 steps, inspect sphere shading and compare horizontal and vertical bars. This is a relative test, without photometric calibration.
 - **Fine Ridge** offers 1, 1.4, 1.6 and 2.5 mm pitches with a 0.4 mm nozzle. Start at 1.4 mm for a photo. Pitch controls the distance between peaks. Choose Smooth to remove the periodic ridges.
-- **Carbon twill** starts at a 4.8 mm repeat, 1.2 mm cells and 0.48 mm relief. Try a 3.2 mm repeat for a tighter weave. Type directly into the numeric fields. The studio recommends relief for fine detail based on spacing and nozzle size.
+- **Carbon twill** starts at a 4.8 mm repeat, 1.2 mm cells and 0.8 mm relief. Try a 3.2 mm repeat for a tighter weave. Type directly into the numeric fields.
 
 ### Tall frames and image orientation
 
@@ -54,10 +54,16 @@ The starting values below assume a **0.4 mm nozzle**. The detail view uses a gra
 
 | Preset | Relief (mm) | Pitch (mm) | Roundness | Droop | Smoothing |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Fine Ridge | 0.32 | 1.6 | 70% | — | 45% |
-| Fur / Apply thin cup settings | 0.52 | 4.8 | 70% | 35% | 65% |
-| Coarse diamond | 0.72 | 6.0 | 95% | — | 65% |
-| Long tufts | 1.20 | 5.6 | 90% | 90% | 55% |
+| Smooth | 0.6 | — | — | — | 45% |
+| Frame Fine Ridge | 0.6 | 1.0 | 75% | — | 25% |
+| Fine Ridge | 0.6 | 1.6 | 70% | — | 45% |
+| Fur / Apply thin cup settings | 0.8 | 4.8 | 35% | 85% | 45% |
+| Checkerboard | 0.6 | 5.6 | 70% | — | 45% |
+| Carbon Twill | 0.8 | 4.8 | 70% | — | 45% |
+
+**Choosing a texture.** Smooth peaks at 61% of the setting, about 0.37 mm for 0.6 mm relief. Fine Ridge uses continuous lines for photos. Fur staggers and tapers individual tufts. Chevron forms zigzags and Checkerboard alternates raised squares. Periodic textures start at 20°. Switching models may retain your existing settings.
+
+**Overhang slowdown** follows the Bambu process by default. If the speed preview shows repeated slowdowns, try Disable overhang slowdown on a small sample and check for sagging. Frame speed and acceleration limits still apply. For generic exports, adjust this in your slicer.
 
 **Inspect the sliced paths by feature type.** For sharp turns along a continuous wall, increase pitch. Smoothing is set by the preset. A circular Gaussian filter smooths the added relief relative to nozzle diameter, softening fine details. Isolated strokes between walls can be gap fill, solid infill or floating shells. For thin vessels use Apply thin cup settings in Bambu mode to select Arachne and the Fur recipe. Try two wall loops in the slicer. Filter tiny gap fills sets a threshold of twice the nozzle diameter for gap fill only. It may leave voids. Leave it off for sealed or load-bearing parts. Print a small test before using deep relief.
 
@@ -80,7 +86,7 @@ Black & white resets the layer heights and tone controls. Assign each color to a
 | --- | --- |
 | Relief height | Larger offsets can make the texture and tonal differences stronger. They can also produce overhangs or rough edges. |
 | Peak roundness and fur droop | Roundness broadens peaks. Droop tapers the fur tufts downward across layers. Both can be adjusted independently of spacing and relief height. |
-| Texture spacing and tilt | Set the density and direction. Fine Ridge starts with 1.6 mm spacing and 0.32 mm relief. |
+| Texture spacing and tilt | Set the density and direction. Fine Ridge starts with 1.6 mm spacing and 0.6 mm relief. |
 | Gamma and contrast | Gamma below 1 lightens midtones, above 1 darkens them. High contrast can clip subtle tones. |
 | First and regular layer heights | These define the Z boundaries of the generated geometry. Match them in the slicer. |
 

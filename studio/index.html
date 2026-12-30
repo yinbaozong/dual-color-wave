@@ -49,6 +49,8 @@
 <label for="line_width">标称线宽 (mm)</label><input id="line_width" type="number" class="num" min=".32" max=".64" step=".01" value=".5">
 <label for="wall_generator">墙生成器</label>
 <select id="wall_generator"><option value="inherit">沿用切片工艺</option><option value="arachne" selected>Arachne · 可变线宽</option><option value="classic">Classic · 固定线宽</option></select>
+<label class="option"><input type="checkbox" id="skipOverhang">关闭悬垂降速</label>
+<small>默认沿用工艺。关闭后请检查悬空线条和下垂。</small>
 <button id="thinWall" type="button">应用薄壁杯参数</button>
 <small id="wallNote"></small>
 <label class="option"><input type="checkbox" id="gap_filter">过滤微小间隙填充</label>
@@ -66,7 +68,9 @@
 <div class="tip">左键旋转　·　滚轮缩放　·　右键平移</div>
 </article>
 <aside id="properties">
-<section><details id="imageSettings"><summary data-i="adjust">贴图设置</summary>
+<section><h3 data-i="adjust">图像设置</h3>
+<div id="tone"></div>
+<details id="imageSettings"><summary>位置、尺寸与旋转</summary>
 <div class="image-settings-actions"><button id="reset" title="重置贴图" aria-label="重置贴图" data-i="reset"></button></div>
 <div class="tabs" id="mapping"><button class="on">柱面环绕</button><button>正面投影</button><button>侧面投影</button></div>
 <div id="wrapOptions">
@@ -78,7 +82,6 @@
 <section><h3 data-i="wave">表面纹理</h3>
 <div id="pitch" class="recipes"><button></button><button></button><button></button><button></button></div><small id="pitchNote"></small>
 <div id="style"></div><small id="styleHelp"></small>
-<div class="recipes"><button id="wide" type="button">粗菱格</button><button id="tuft" type="button">长绒下垂</button></div>
 <figure id="swatch" tabindex="0">
 <div><b>纹理近看</b><span id="swatchScale"></span></div>
 <canvas width="600" height="276" id="sample"></canvas>

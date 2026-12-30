@@ -148,6 +148,9 @@ def settings(params):
         suffix = m.get("default_filament_profile",[""])[0].partition(" @")[2]
         if suffix:
             result["filament"] = "Generic PLA @" + suffix
+    if params.get("skip_overhang"):
+        result["enable_overhang_speed"] = ["0"] * len(result.get("nozzle_diameter", ["0.4"]))
+        result["different_settings_to_system"][0] += ";enable_overhang_speed"
     write_motion_settings(result, processes[process] if machine else {}, params.get("photo_frame", False))
     result.update(layer_height=str(params["layer_height"]),
                   initial_layer_print_height=str(params.get("first_height") or params["layer_height"]))
