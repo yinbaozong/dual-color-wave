@@ -655,7 +655,16 @@ function updateLayerNote(layers = lastPreviewLayers){
 }
 const frameTemplate=0, cupTemplate=1, vaseTemplate=2
 let sampleName='怪兽合照.png',template=vaseTemplate,chart=false,pitchChosen=false
-const modelNames=['立式相框.stl','旋纹笔筒.stl','椭圆花瓶.stl']
+const modelNames=['立式相框.stl','旋纹笔筒.stl','圆腹花瓶.stl']
+let vaseProfile
+async function roundVase(){
+ if(!vaseProfile){
+  const response=await fetch('./studio/vase-profile.json'+new URL(import.meta.url).search)
+  if(!response.ok)throw Error(tr('花瓶轮廓加载失败，请重试。','Could not load the vase profile. Try again.'))
+  vaseProfile=await response.json()
+ }
+ return vase(vaseProfile)
+}
 let previousLength='120 mm'
 let sourceImage,frameSideways=false
 async function useImage(sideways){
@@ -708,7 +717,10 @@ function updateGuide(){
  $('orientationHelp').hidden=!(sourceImage?.element.naturalHeight>sourceImage?.element.naturalWidth)
  $('modelFile').hidden=template>=0
  $('presetInfo').hidden=template<=0
- $('presetInfo').textContent=tr('尺寸 ','Size ')+$('dims').textContent
+ $('presetInfo').textContent=template===vaseTemplate
+  ?tr('圆腹花瓶 · 最大直径 84 mm · 高 115 mm · 壁厚 2 mm','Round vase · Ø84 × 115 mm · 2 mm walls')
+  :tr('尺寸 ','Size ')+$('dims').textContent
+ if(template===vaseTemplate)$('suitability').textContent=tr('把主图放在瓶腹，避开收窄的瓶肩。接缝尽量留在背面。','Center artwork on the wide belly, below the shoulder. Keep the seam at the back.')
  for(const button of document.querySelectorAll('#templates button,#examples button,#pitch button,#style button,#mapping button')){
   button.setAttribute('aria-pressed',String(button.matches('.on,.chosen')))
  }
@@ -838,7 +850,7 @@ async function load(kind,file,preset=0){
  }
  if(nextTemplate===frameTemplate)previousLength=$('length').value
  let blob=file?await request('/model',file)
-  :preset===cupTemplate?penCup():preset===frameTemplate?frame(ratio,length):vase()
+  :preset===cupTemplate?penCup():preset===frameTemplate?frame(ratio,length):await roundVase()
  let geo=new STLLoader().parse(await blob.arrayBuffer())
  geo.computeBoundingBox()
  const next=geo.boundingBox.getSize(new T.Vector3())

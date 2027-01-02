@@ -17,14 +17,21 @@ def grayscale(source):
 
 
 def vase():
-    from scipy.interpolate import PchipInterpolator
-    z = np.linspace(0, 70, 101)
-    r = PchipInterpolator([0, 3, 24, 34, 57, 65, 70],
-                         [16, 18, 26, 25, 13, 11, 11.6])(z)
-    profile = np.vstack([[0, 0], np.c_[r, z], np.c_[r[::-1]-1, z[::-1]], [0, 0]])
-    # Close the base with a solid floor.
-    profile[-2:] = [[15, 0.6], [0, 0.6]]
-    return trimesh.creation.revolve(profile, sections=160)
+    """Revolve the same [height, radius, slope] knots as the web template."""
+    from pathlib import Path
+    from scipy.interpolate import CubicHermiteSpline
+    spec = json.loads(Path(__file__).with_name("vase-profile.json").read_text(encoding="utf-8"))
+    heights, radii, slopes = np.asarray(spec["profile"]).T
+    z = np.concatenate([
+        *[np.linspace(a, b, int(np.ceil(b-a)), endpoint=False)
+          for a, b in zip(heights, heights[1:])],
+        heights[-1:],
+    ])
+    r = CubicHermiteSpline(heights, radii, slopes)(z)
+    floor = spec["floor"]
+    inner = np.c_[r[z >= floor] - spec["wall"], z[z >= floor]][::-1]
+    profile = np.vstack([[0, 0], np.c_[r, z], inner, [0, floor]])
+    return trimesh.creation.revolve(profile, sections=spec["sections"])
 
 
 def write_project(path, meshes, colors, params):

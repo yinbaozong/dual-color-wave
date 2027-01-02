@@ -23,22 +23,27 @@ function loft(rings){
  return new Blob([data.buffer])
 }
 
-export function vase(){
- // An oval body with a low foot, a broad shoulder and a slightly flared lip.
- const height=115, base=2.2, wall=1.45
- const radius=z=>{
-  const t=z/height
-  return 24+10*Math.sin(Math.PI*t)**1.35-2.2*Math.sin(2*Math.PI*t)
-    +2.8*Math.exp((t-1)/.046)+1.5*Math.exp(-z/2.8)
+export function vase({sections, floor, wall, profile}){
+ // Each knot is [height, radius, dr/dz]. Cubic Hermite interpolation keeps the
+ // shoulder tangent to the neck and gives the artwork a nearly straight belly.
+ const rows=[]
+ for(let i=1;i<profile.length;i++){
+  const [z0,r0,m0]=profile[i-1], [z1,r1,m1]=profile[i]
+  const dz=z1-z0, n=Math.ceil(dz)
+  for(let j=0;j<n;j++){
+   const t=j/n, u=1-t
+   const r=(1+2*t)*u*u*r0 + t*u*u*dz*m0 + (1+2*u)*t*t*r1 - t*t*u*dz*m1
+   rows.push([z0+dz*t,r])
+  }
  }
- const ring=(z,offset)=>Array.from({length:144},(_,i)=>{
-  const a=i*Math.PI/72,r=radius(z)-offset
-  return [r*Math.cos(a),.83*r*Math.sin(a),z]
+ rows.push(profile.at(-1))
+ const ring=([z,r],offset)=>Array.from({length:sections},(_,i)=>{
+  const a=2*Math.PI*i/sections
+  return [(r-offset)*Math.cos(a),(r-offset)*Math.sin(a),z]
  })
- const heights=Array.from({length:116},(_,z)=>z)
- const outer=heights.map(z=>ring(z,0))
- const inner=heights.filter(z=>z>base).reverse().map(z=>ring(z,wall))
- return loft([...outer,...inner,ring(base,wall)])
+ const outer=rows.map(row=>ring(row,0))
+ const inner=rows.filter(([z])=>z>=floor).reverse().map(row=>ring(row,wall))
+ return loft([...outer,...inner])
 }
 
 export function frame(ratio,longSide){

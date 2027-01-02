@@ -16,6 +16,29 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import dual_color_wave as dcw
 
 
+class TestRoundVase(unittest.TestCase):
+    def test_round_vase_dimensions_and_wall(self):
+        from studio import vase
+
+        mesh = vase()
+        self.assertTrue(mesh.is_volume)
+        self.assertEqual(mesh.euler_number, 2)
+        np.testing.assert_allclose(mesh.extents, [84, 84, 115], atol=1e-5)
+        radius = np.linalg.norm(mesh.vertices[:, :2], axis=1)
+        z = mesh.vertices[:, 2]
+        heights = np.unique(z)
+        np.testing.assert_allclose(z[radius < .001], [0, 2.16], atol=1e-6)
+        outer = []
+        for h in heights:
+            rings = np.unique(np.round(radius[(z == h) & (radius > 0)], 5))
+            self.assertEqual(len(rings), 1 if h < 2.16 else 2)
+            if len(rings) == 2:
+                self.assertAlmostEqual(rings[1] - rings[0], 2, places=4)
+            outer.append(rings[-1])
+        self.assertAlmostEqual(min(radius[z == 115]), 19, places=4)
+        self.assertLess(np.max(np.abs(np.diff(outer) / np.diff(heights))), .85)
+
+
 class TestResampleContour(unittest.TestCase):
     def test_circular_smoothing_matches_reference(self):
         from scipy.ndimage import gaussian_filter1d

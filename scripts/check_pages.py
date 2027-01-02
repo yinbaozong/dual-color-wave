@@ -32,6 +32,10 @@ def check(browser, url):
     expect(page.locator("#save")).to_be_enabled(timeout=30000)
     page.locator("#image").set_input_files(Path(__file__).resolve().parents[1] / "studio" / "print-crew.webp")
     expect(page.locator("#pn")).to_have_text("print-crew.webp")
+    page.locator("#templates button").nth(2).click()
+    expect(page.locator("#dims")).to_have_text("84 × 84 × 115 mm")
+    expect(page.locator("#estimate")).to_contain_text("411")
+    expect(page.locator("#presetInfo")).to_contain_text("Round vase")
     assert not any("browser-worker.js" in u or "pyodide-" in u for _, u in requests)
     assert not any(m == "POST" and "/cdn-cgi/rum" not in u and "cloudflareinsights.com" not in u
                    for m, u in requests)

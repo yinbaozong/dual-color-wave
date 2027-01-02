@@ -161,6 +161,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         name = "index.html" if u.path == "/" else u.path[1:]
+        if name == "studio/vase-profile.json":
+            self._send(200, (ROOT / "vase-profile.json").read_bytes())
+            return
         if name in {"print-crew.webp", "print-twins.webp", "print-portrait.webp", "print-cup.webp", "mark.svg"}:
             self._send(200, (ROOT / name).read_bytes(),
                        "image/svg+xml" if name.endswith(".svg") else "image/webp")
