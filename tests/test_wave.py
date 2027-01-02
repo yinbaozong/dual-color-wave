@@ -198,6 +198,18 @@ class TestGenerate(unittest.TestCase):
         self.assertEqual(a["model_height_mm"], b["model_height_mm"])
         self.assertEqual(b["color_blocks"], a["color_blocks"] // 2)
 
+    def test_float32_height_does_not_leave_a_sliver(self):
+        for height, count in [(120.04, 429), (120.05, 430)]:
+            with self.subTest(height=height):
+                stats = self._run(first_height=.2, layer_height=.28, demo_height=height,
+                                  demo_radius=2., preview=False, texture="smooth")
+                self.assertEqual(stats["layers"], count)
+                self.assertEqual(stats["skipped"], 0)
+                self.assertEqual(sum(m["parts"] for m in stats["outputs"].values()), count)
+                last = "wave_white" if count % 2 else "wave_black"
+                mesh = trimesh.load(stats["outputs"][last]["path"])
+                self.assertAlmostEqual(mesh.bounds[1, 2], height, places=5)
+
     def test_gamma_affects_amplitude_split(self):
         g1 = self._run(gamma=1.0)
         g2 = self._run(gamma=0.5)

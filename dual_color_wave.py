@@ -374,7 +374,10 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
     first = float(p["first_height"] or lh)
     if first <= 0:
         raise ValueError("首层高度必须大于 0")
-    n_layers = 1 + max(0, math.ceil((height-first)/lh - 1e-6))
+    # An STL stores float32 coordinates. For example, 120.04 mm comes back
+    # as 120.0400009155, which would add a nearly zero-height colour part.
+    height_tolerance = max(1e-6, height * 2**-23)
+    n_layers = 1 + max(0, math.ceil((height-first-height_tolerance)/lh))
     n_blocks = int(math.ceil(n_layers / per_color))
     say(f"[3/5] 切片：{n_layers} 层 / {n_blocks} 个色段 "
         f"(每 {per_color} 层换一次色，预计换料 {n_blocks - 1} 次)")
@@ -408,7 +411,7 @@ def generate(params: dict | None = None, log: Callable[[str], None] | None = Non
 
     for b in range(n_blocks):
         z0 = first + (b * per_color - 1) * lh if b else 0.
-        z1 = min(first + ((b+1)*per_color-1)*lh, height)
+        z1 = height if b == n_blocks - 1 else first + ((b+1)*per_color-1)*lh
         if z1 <= z0:
             break
         zc = (z0 + z1) / 2.0

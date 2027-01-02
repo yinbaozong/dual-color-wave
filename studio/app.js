@@ -635,7 +635,9 @@ function sync(){
  uniforms.smoothing.value=smoothAmount
  updateSwatch()
  if(model){
- let layers=1+Math.max(0,Math.ceil((size.z-$('first_height').value)/$('layer_height').value-1e-6))
+ // Same float32 STL rounding allowance as the geometry generator, in mm.
+ const heightTolerance=Math.max(1e-6,size.z*2**-23)
+ let layers=1+Math.max(0,Math.ceil((size.z-$('first_height').value-heightTolerance)/$('layer_height').value))
  updateLayerNote(layers)
  show(0)
  }
