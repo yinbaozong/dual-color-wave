@@ -526,7 +526,18 @@ float shade=.43+.61*max(key,0.)+.14*facing+.16*N.z;
 gl_FragColor=vec4(base*shade+.035*pow(1.-facing,3.),1.);
 #include <colorspace_fragment>
 }`})
-function draw(){renderer.render(scene,camera);$('zoom').textContent=Math.round(100*distance/controls.getDistance())+'%'}
+function draw(){
+ // Keep the depth buffer precise enough to separate the inner and outer wall
+ // on a phone, where fitting a tall vase puts the camera several hundred mm away.
+ const d=controls.getDistance()
+ const near=Math.max(.01,d*.004)
+ if(Math.abs(camera.near-near)>near*.01){
+  camera.near=near
+  camera.updateProjectionMatrix()
+ }
+ renderer.render(scene,camera)
+ $('zoom').textContent=Math.round(100*distance/d)+'%'
+}
 const braceMaterial=new T.MeshStandardMaterial({color:0x9eaeb0,roughness:.85})
 function addFrameBraces(frameModel,dimensions){
  const face=dimensions.y/2
