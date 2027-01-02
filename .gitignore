@@ -25,3 +25,15 @@ Thumbs.db
 
 # GitHub Pages build
 _site/
+
+# Local publishing workspace and camera originals
+/叠色图片/
+/参考文献/
+/发布预览/
+/发布包/
+/.tmp/
+.wrangler/
+.dev.vars*
+.env
+.env.*
+node_modules/
