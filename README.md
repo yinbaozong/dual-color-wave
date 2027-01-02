@@ -1,19 +1,33 @@
 # 双色打印工作台
 
-[简体中文](README.md) · [English](README.en.md) · [在线工作台](https://yinbaozong.github.io/dual-color-wave/)
+[简体中文](README.md) · [English](README.en.md) · [打开工作台](https://dual-color-wave.pages.dev/) · [直接试灰度卡](https://dual-color-wave.pages.dev/?sample=chart) · [GitHub Pages 备用站](https://yinbaozong.github.io/dual-color-wave/)
 
-**用两卷耗材，把照片印到立式相框或模型侧面。** 选模型、换图片、看预览，再导出双色 3MF。每层只用一种耗材，亮暗层通过不同的凸起幅度呈现灰阶。
+**两卷耗材，能印出多少种灰？** 给立式相框换一张照片，或者把图案绕在笔筒外壁。工作台用照片的明暗控制每一层向外凸出多少。每层只用一种颜色，从侧面就能看出层次。
 
 [![Tests](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml/badge.svg)](https://github.com/yinbaozong/dual-color-wave/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![相框中的怪兽合照。图中为软件模拟预览。](docs/images/studio-preview.png)
+| 卡通合照 | 同图笔筒对比 | 人像相框 | 环绕图案 |
+|:---:|:---:|:---:|:---:|
+| ![卡通合照相框](studio/print-crew.webp) | ![两只人像笔筒](studio/print-twins.webp) | ![竖版人像](studio/print-portrait.webp) | ![笑脸笔筒](studio/print-cup.webp) |
+
+以上均为实物照片，已裁切并提亮。点击工作台里的「实拍样张」可以放大看层纹。实际灰阶会随材料、光线和视角变化。
+
+### 第一次用，先试一张小卡
+
+打开 [60 mm 黑白灰度卡](https://dual-color-wave.pages.dev/?sample=chart)，核对机型和喷嘴，再点「导出 3MF」。以 0.4 mm 喷嘴、首层 0.20 mm、普通层高 0.28 mm 为例，画芯为 60 × 40 mm，含边框高度 46 mm，共 165 层。逐层交替时预计换色 164 次。切片后再看实际耗时和冲刷量。
+
+从正面看 11 个灰块，记下能分清几个。保持耗材和光线不变，每次只改一个参数，比较相邻灰块、渐变球面和细线。
 
 ## 从示例到第一件打样
 
-1. **打开工作台。** 默认载入相框和「怪兽合照」，可立即旋转查看。右上角可切换日夜模式和语言。普通图片默认灰度校正 0.9、对比度 1.2。首次打开在线版会下载浏览器计算模块，模型和图片在本机处理。
+1. **打开工作台。** 默认载入相框和「怪兽合照」。点击「换照片」或直接拖入图片。手机上可在图片、模型、耗材、纹理和打印之间切换，预览会留在上方。桌面顶部显示预计层数和换色次数，点击即可跳到打印设置。
 2. **换成自己的模型和图片。** 拖入封闭的 STL、OBJ 或 3MF，以及 PNG、JPEG、BMP、WebP 等位图。彩色图会转成灰度，透明区域按白色处理。花瓶优先试「柱面环绕」，近平面的模型可以试「正面投影」或「侧面投影」。
 3. **调整图案和表面。** 左键旋转视角，右键平移，滚轮缩放。点击底部十字箭头再拖动可移动贴图。「图像设置」直接显示灰度校正与对比度，展开「位置、尺寸与旋转」可调整投影、偏移、缩放、旋转和翻转。表面可选平滑、微凸、绒毛、菱格、鱼鳞、珠点、人字、棋盘或碳纤维。碳纤维会切换为灰黑配色，并降低图案对比度以突出斜纹。每种纹理有示意图，鼠标悬停可查看说明。
 4. **选两种耗材颜色并导出。** 颜色 1 对应图像亮部，颜色 2 对应暗部。导出后点「导出网格」可检查实际生成的几何。再按下方说明在切片器中装配两种耗材并切片。
+
+![桌面工作台中的混色模拟预览](docs/images/studio-preview.png)
+
+**在线版与数据处理**　换照片和预览在浏览器本地进行。首次导出或导入 OBJ、3MF 时，浏览器会从当前站点加载计算模块。照片与模型不会上传到服务器。Cloudflare 主站启用了 [Web Analytics](https://developers.cloudflare.com/web-analytics/) 统计访问和页面性能。复杂模型建议使用内存充足的电脑或下方本地版。
 
 ## 先选模型，再选间距
 
@@ -30,7 +44,9 @@
 
 含边框的总高超过 150 mm 时，自动添加前后各两个可拆支架。每片厚 2.2 mm、高 32 mm，前后各伸出 16 mm。支架和框之间留 0.8 mm 缝，每片有六个细连接点，最上方的连接点靠近支架顶缘。打印冷却后沿连接点掰掉，或者在导出前取消勾选。防翘边由切片器另行生成。
 
-### 适合拍摄的模型
+### 哪些模型更容易出图
+
+优先选高而连贯的直壁、圆筒或缓慢收放的曲面。0.28 mm 层高下，一对亮暗层占 0.56 mm 高。40 mm 的画面大约有 71 对层可表达明暗。平放的顶面、细小文字、孔洞密集的格栅和陡峭悬垂更难保留细节。下面是可尝试的题材。
 
 | 模型 | 图案与拍法 |
 |---|---|
@@ -124,9 +140,19 @@ python -m http.server --directory _site
 
 核心几何在 [dual_color_wave.py](dual_color_wave.py) 与 [studio/sections.py](studio/sections.py)，在线版在 Web Worker 里通过 Pyodide 运行同一套算法。CLI 还可用 `--layers-per-color` 将多层归为同一颜色段，降低预期换料次数，代价是纵向色带变宽。
 
+### 测试与部署
+
+构建时会校验运行库和依赖的摘要。只发布 `_site/`。GitHub Pages 随主分支更新，Cloudflare Pages 使用独立的静态目录上传。在发布前可选用 Chromium 验证上传、移动布局、取消、重试与导出。
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python scripts/check_pages.py
+```
+
 ## 参考文献与相关工具
 
-- Tim Reiner、Nathan Carr、Radomír Měch、Ondřej Šťava、Carsten Dachsbacher、Gavin Miller，*Dual-Color Mixing for Fused Deposition Modeling Printers*，Computer Graphics Forum / Eurographics 2014。通过交替颜色以及微小轮廓偏移实现视觉混色，并讨论用跨层投影与松弛对齐采样。本项目借鉴其几何混色思路，采用自己的截面与纹理采样流程。[论文 PDF](https://cg.ivd.kit.edu/publications/2014/DCM/DualColorMixing.pdf)
+- Tim Reiner、Nathan Carr、Radomír Měch、Ondřej Šťava、Carsten Dachsbacher、Gavin Miller，*Dual-Color Mixing for Fused Deposition Modeling Printers*，Computer Graphics Forum / Eurographics 2014。通过交替颜色以及微小轮廓偏移实现视觉混色，并讨论用跨层投影与松弛对齐采样。本项目借鉴其几何混色思路，采用自己的截面与纹理采样流程。[论文 DOI](https://doi.org/10.1111/cgf.12319)
 - Tim Kuipers、Willemijn Elkhuizen、Jouke Verlinden、Eugeni Doubrovski，*Hatching for 3D Prints: Line-Based Halftoning for Dual Extrusion Fused Deposition Modeling*，Computers & Graphics 74，2018。讨论交替耗材层及外轮廓偏移对可见线宽的影响。[论文 DOI](https://doi.org/10.1016/j.cag.2018.04.006)
 - *Prusa ColorMix Shading* 是相关的开源应用，用虚拟光源生成明暗，并配合 Prusa ColorMix 工作流。本项目的图案来自用户导入的图片，颜色比例由外轮廓几何控制。[项目仓库](https://github.com/prusa3d/ColorMix-Shading)
 
