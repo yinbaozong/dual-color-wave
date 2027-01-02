@@ -1,13 +1,20 @@
 /* Python runs in a worker so slicing leaves the viewport responsive. */
-importScripts('https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js');
+const indexURL = new URL('./pyodide-0.28.3/', self.location.href).href;
+importScripts(indexURL + 'pyodide.js');
 
 const runtime = (async () => {
-  const python = await loadPyodide();
+  const python = await loadPyodide({indexURL});
   const {default: earcut} = await import('./earcut.js');
   python.registerJsModule('browser_earcut', {
     triangulate: (coordinates, holes) => Uint32Array.from(earcut(coordinates.toJs(), holes.toJs(), 2)),
   });
-  await python.loadPackage(['numpy','scipy','pillow','shapely','networkx','./trimesh-4.11.2-py3-none-any.whl']);
+  // NetworkX is pure Python. Its optional plotting stack is unnecessary for mesh repair.
+  const [network] = await Promise.all([
+    fetch(indexURL + 'networkx-3.4.2-py3-none-any.whl'),
+    python.loadPackage(['numpy', 'pillow', 'shapely', './trimesh-4.11.2-py3-none-any.whl']),
+  ]);
+  if (!network.ok) throw new Error('NetworkX ' + network.status);
+  python.FS.writeFile('networkx.whl', new Uint8Array(await network.arrayBuffer()));
   python.FS.mkdir('studio');
   for (const file of ['dual_color_wave.py','studio/__init__.py','studio/sections.py','studio/profiles.py','studio/printers.json']) {
     const response = await fetch('./' + file + self.location.search);
@@ -17,6 +24,7 @@ const runtime = (async () => {
   python.globals.set('progress', message => postMessage({progress:message}));
   await python.runPythonAsync(`
 import sys, types, importlib.machinery, io, json, contextlib, shutil
+sys.path.insert(0, "networkx.whl")
 import numpy as np
 from browser_earcut import triangulate
 shim = types.ModuleType("mapbox_earcut")

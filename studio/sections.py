@@ -112,9 +112,16 @@ def smooth_relief(displacement, perimeter, nozzle, strength):
     """Low-pass only the added relief, wrapping across the contour origin."""
     if not strength:
         return displacement
-    from scipy.ndimage import gaussian_filter1d
     sigma = nozzle * strength * len(displacement) / perimeter
     # Beyond two standard deviations per circumference the ring is flat.
     if sigma > 2*len(displacement):
         return np.full_like(displacement, displacement.mean())
-    return gaussian_filter1d(displacement, sigma, mode="wrap", truncate=3)
+    # Same sampled kernel and rounding as gaussian_filter1d(truncate=3, mode="wrap").
+    # The browser can run this without downloading SciPy and OpenBLAS.
+    radius = int(3 * sigma + .5)
+    if radius == 0:
+        return displacement
+    x = np.arange(-radius, radius + 1, dtype=float)
+    weights = np.exp(-.5 * (x / sigma) ** 2)
+    padded = np.pad(displacement, radius, mode="wrap")
+    return np.convolve(padded, weights / weights.sum(), mode="valid")

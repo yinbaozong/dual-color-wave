@@ -17,6 +17,16 @@ import dual_color_wave as dcw
 
 
 class TestResampleContour(unittest.TestCase):
+    def test_circular_smoothing_matches_reference(self):
+        from scipy.ndimage import gaussian_filter1d
+        rng = np.random.default_rng(27)
+        for n in (3, 32, 125, 512):
+            values = rng.random(n)
+            for sigma in (.03, .2, .73, 1.5, 3., 4.2):
+                actual = dcw.smooth_relief(values, n / sigma, 1., 1.)
+                expected = gaussian_filter1d(values, sigma, mode="wrap", truncate=3)
+                np.testing.assert_allclose(actual, expected, rtol=1e-13, atol=1e-14)
+
     def _square(self):
         # 逆时针单位正方形，起点 (1, 1)
         return np.array([[1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]], dtype=float)
