@@ -16,12 +16,13 @@ def grayscale(source):
         return white.convert("L")
 
 
-def vase():
+def vase(style="slim"):
     """Revolve the same [height, radius, slope] knots as the web template."""
     from pathlib import Path
     from scipy.interpolate import CubicHermiteSpline
     spec = json.loads(Path(__file__).with_name("vase-profile.json").read_text(encoding="utf-8"))
-    heights, radii, slopes = np.asarray(spec["profile"]).T
+    shape = spec["styles"][style]
+    heights, radii, slopes = np.asarray(shape["profile"]).T
     z = np.concatenate([
         *[np.linspace(a, b, int(np.ceil(b-a)), endpoint=False)
           for a, b in zip(heights, heights[1:])],
@@ -31,7 +32,19 @@ def vase():
     floor = spec["floor"]
     inner = np.c_[r[z >= floor] - spec["wall"], z[z >= floor]][::-1]
     profile = np.vstack([[0, 0], np.c_[r, z], inner, [0, floor]])
-    return trimesh.creation.revolve(profile, sections=spec["sections"])
+    model = trimesh.creation.revolve(profile, sections=spec["sections"])
+    if "relief" in shape:
+        relief = shape["relief"]
+        x, y, h = model.vertices.T
+        radius = np.hypot(x, y)
+        mask = np.isclose(radius, np.interp(h, z, r))
+        angle = np.arctan2(y[mask], x[mask]) * relief["count"]
+        phase = 2*np.pi*h[mask] / relief["pitch"]
+        u = np.minimum(1, np.minimum(h[mask], z[-1]-h[mask]) / relief["fade"])
+        q = np.abs(np.cos(angle)+np.cos(phase))/2
+        delta = relief["amplitude"]*u*u*(3-2*u)*q
+        model.vertices[mask, :2] *= (1+delta/radius[mask])[:, None]
+    return model
 
 
 def write_project(path, meshes, colors, params):

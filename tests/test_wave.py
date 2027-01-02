@@ -23,7 +23,7 @@ class TestRoundVase(unittest.TestCase):
         mesh = vase()
         self.assertTrue(mesh.is_volume)
         self.assertEqual(mesh.euler_number, 2)
-        np.testing.assert_allclose(mesh.extents, [84, 84, 115], atol=1e-5)
+        np.testing.assert_allclose(mesh.extents, [72, 72, 150], atol=1e-5)
         radius = np.linalg.norm(mesh.vertices[:, :2], axis=1)
         z = mesh.vertices[:, 2]
         heights = np.unique(z)
@@ -35,8 +35,26 @@ class TestRoundVase(unittest.TestCase):
             if len(rings) == 2:
                 self.assertAlmostEqual(rings[1] - rings[0], 2, places=4)
             outer.append(rings[-1])
-        self.assertAlmostEqual(min(radius[z == 115]), 19, places=4)
+        self.assertAlmostEqual(min(radius[z == 150]), 20.85, places=4)
         self.assertLess(np.max(np.abs(np.diff(outer) / np.diff(heights))), .85)
+
+    def test_alternate_vase_profiles(self):
+        from studio import vase
+
+        for style, height, diameter, mouth in [
+                ("bloom", 164, 74, 32.1), ("quilt", 157, 60.44, 39.24)]:
+            model = vase(style)
+            self.assertTrue(model.is_volume)
+            np.testing.assert_allclose(model.extents, [diameter, diameter, height], atol=.01)
+            z = model.vertices[:, 2]
+            radii = np.linalg.norm(model.vertices[:, :2], axis=1)
+            self.assertAlmostEqual(2*min(radii[z == height]), mouth, places=3)
+            np.testing.assert_allclose(z[radii < .001], [0, 2.16])
+            for h in np.unique(z[z >= 2.16]):
+                # Exclude the center vertex of the floor cap.
+                values = np.sort(radii[(z == h) & (radii > .001)])
+                self.assertEqual(len(values), 384)
+                self.assertGreaterEqual(values[192] - values[191], 1.999)
 
 
 class TestResampleContour(unittest.TestCase):

@@ -33,9 +33,17 @@ def check(browser, url):
     page.locator("#image").set_input_files(Path(__file__).resolve().parents[1] / "studio" / "print-crew.webp")
     expect(page.locator("#pn")).to_have_text("print-crew.webp")
     page.locator("#templates button").nth(2).click()
-    expect(page.locator("#dims")).to_have_text("84 × 84 × 115 mm")
-    expect(page.locator("#estimate")).to_contain_text("411")
-    expect(page.locator("#presetInfo")).to_contain_text("Round vase")
+    for shape, dimensions, layers in [
+        ("slim", "72 × 72 × 150 mm", 536),
+        ("bloom", "74 × 74 × 164 mm", 586),
+        ("quilt", "60.4 × 60.4 × 157 mm", 561),
+    ]:
+        button = page.locator(f'#vaseOptions [data-shape="{shape}"]')
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#dims")).to_have_text(dimensions)
+        expect(page.locator("#estimate")).to_contain_text(str(layers))
+        expect(page.locator("#pn")).to_have_text("print-crew.webp")
     assert not any("browser-worker.js" in u or "pyodide-" in u for _, u in requests)
     assert not any(m == "POST" and "/cdn-cgi/rum" not in u and "cloudflareinsights.com" not in u
                    for m, u in requests)

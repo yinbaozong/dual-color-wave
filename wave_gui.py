@@ -173,7 +173,11 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (ROOT/name).read_bytes(), mime + "; charset=utf-8")
             return
         if u.path == "/vase":
-            self._send(200, vase().export(file_type="stl"), "application/octet-stream")
+            style = parse_qs(u.query).get("style", ["slim"])[0]
+            if style not in {"slim", "bloom", "quilt"}:
+                self._send(400, "Unknown vase style", "text/plain")
+                return
+            self._send(200, vase(style).export(file_type="stl"), "application/octet-stream")
             return
         if u.path == "/profiles":
             from studio.profiles import catalog

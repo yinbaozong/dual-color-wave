@@ -2,7 +2,7 @@ import {crowd,frame,penCup,target,vase} from './templates.js'
 import {paintSwatch} from './swatch.js'
 import * as T from 'three'
 import {bindLanguage, language, tr} from './language.js'
-import {bindWorkspace, localPhoto, printEstimate} from './workflow.js'
+import {bindWorkspace, localPhoto, printEstimate, selectPane} from './workflow.js'
 import {OrbitControls} from './OrbitControls.js'
 import {STLLoader} from './STLLoader.js'
 const $=id=>document.getElementById(id), q=s=>document.querySelector(s)
@@ -655,15 +655,20 @@ function updateLayerNote(layers = lastPreviewLayers){
 }
 const frameTemplate=0, cupTemplate=1, vaseTemplate=2
 let sampleName='怪兽合照.png',template=vaseTemplate,chart=false,pitchChosen=false
-const modelNames=['立式相框.stl','旋纹笔筒.stl','圆腹花瓶.stl']
-let vaseProfile
-async function roundVase(){
+const modelNames=['立式相框.stl','旋纹笔筒.stl','花瓶.stl']
+let vaseProfile, vaseShape='slim'
+const vaseTips={
+ slim:['高肩窄底。把画面放在较直的瓶身，接缝留在背面。','Place the image below the high shoulder and the seam at the back.'],
+ bloom:['细颈撇口。让主体落在瓶腹，细枝向上延伸。','Keep the subject on the belly. Fine stems can extend up the flared neck.'],
+ quilt:['瓶身自带菱纹。建议搭配平滑纹理和大轮廓图案。','Built-in diamond relief. Try Smooth with a bold motif.'],
+}
+async function roundVase(style){
  if(!vaseProfile){
   const response=await fetch('./studio/vase-profile.json'+new URL(import.meta.url).search)
   if(!response.ok)throw Error(tr('花瓶轮廓加载失败，请重试。','Could not load the vase profile. Try again.'))
   vaseProfile=await response.json()
  }
- return vase(vaseProfile)
+ return vase(vaseProfile,style)
 }
 let previousLength='120 mm'
 let sourceImage,frameSideways=false
@@ -717,11 +722,13 @@ function updateGuide(){
  $('orientationHelp').hidden=!(sourceImage?.element.naturalHeight>sourceImage?.element.naturalWidth)
  $('modelFile').hidden=template>=0
  $('presetInfo').hidden=template<=0
- $('presetInfo').textContent=template===vaseTemplate
-  ?tr('圆腹花瓶 · 最大直径 84 mm · 高 115 mm · 壁厚 2 mm','Round vase · Ø84 × 115 mm · 2 mm walls')
-  :tr('尺寸 ','Size ')+$('dims').textContent
- if(template===vaseTemplate)$('suitability').textContent=tr('把主图放在瓶腹，避开收窄的瓶肩。接缝尽量留在背面。','Center artwork on the wide belly, below the shoulder. Keep the seam at the back.')
- for(const button of document.querySelectorAll('#templates button,#examples button,#pitch button,#style button,#mapping button')){
+ $('vaseOptions').hidden=template!==vaseTemplate
+ $('presetInfo').textContent=tr('尺寸 ','Size ')+$('dims').textContent
+ if(template===vaseTemplate){
+  for(const button of $('vaseOptions').children)button.classList.toggle('on',button.dataset.shape===vaseShape)
+  $('suitability').textContent=tr(...vaseTips[vaseShape])
+ }
+ for(const button of document.querySelectorAll('#templates button,#vaseOptions button,#examples button,#pitch button,#style button,#mapping button')){
   button.setAttribute('aria-pressed',String(button.matches('.on,.chosen')))
  }
  const photo=template===frameTemplate
@@ -752,6 +759,9 @@ function updateGuide(){
  el.onclick=()=>{pitchChosen=true;$('wavelength').value=pitchChoices()[i];sync()}
 })
 ;[...$('templates').children].forEach((el,i)=>el.onclick=()=>load('model',null,i))
+for(const button of $('vaseOptions').children){
+ button.onclick=()=>load('model',null,vaseTemplate,button.dataset.shape)
+}
 $('length').onchange=()=>load('model',null,frameTemplate)
 $('frameOrientation').onchange=()=>{
  if(busy){
@@ -807,7 +817,7 @@ async function request(url,file){
  if(!res.ok)throw Error(await res.text())
  return res.blob()
 }
-async function load(kind,file,preset=0){
+async function load(kind,file,preset=0,shape=vaseShape){
  if(busy||kind==='model'&&!sourceImage)return
  busy=true;$('save').disabled=true
  try{
@@ -850,7 +860,7 @@ async function load(kind,file,preset=0){
  }
  if(nextTemplate===frameTemplate)previousLength=$('length').value
  let blob=file?await request('/model',file)
-  :preset===cupTemplate?penCup():preset===frameTemplate?frame(ratio,length):await roundVase()
+  :preset===cupTemplate?penCup():preset===frameTemplate?frame(ratio,length):await roundVase(shape)
  let geo=new STLLoader().parse(await blob.arrayBuffer())
  geo.computeBoundingBox()
  const next=geo.boundingBox.getSize(new T.Vector3())
@@ -860,6 +870,7 @@ async function load(kind,file,preset=0){
  const wasTall=template===frameTemplate&&size?.z>150.0001
  const wasFrame=template===frameTemplate
  template=nextTemplate
+ if(template===vaseTemplate)vaseShape=shape
  if(wasFrame!==(template===frameTemplate))$('brim').checked=template===frameTemplate
  ;[...$('templates').children].forEach((el,i)=>el.classList.toggle('on',i===template))
  mapping=template===frameTemplate?1:0
@@ -1053,9 +1064,13 @@ bindLanguage($('language'),()=>{
  $('documentation').href='https://github.com/yinbaozong/dual-color-wave/blob/main/'+(language==='en'?'README.en.md':'README.md')
 })
 await initProfiles()
-const testCard=new URLSearchParams(location.search).get('sample')==='chart'
+const query=new URLSearchParams(location.search)
+const testCard=query.get('sample')==='chart'
 if(testCard)$('length').value='60 mm'
 await load('image',null,testCard?1:0)
-await load('model')
+if(!testCard&&Object.hasOwn(vaseTips,query.get('vase'))){
+ await load('model',null,vaseTemplate,query.get('vase'))
+ if(model){show(1);selectPane('model')}
+}else await load('model')
 if(testCard)$('mono').click()
 

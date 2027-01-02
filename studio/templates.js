@@ -23,7 +23,8 @@ function loft(rings){
  return new Blob([data.buffer])
 }
 
-export function vase({sections, floor, wall, profile}){
+export function vase({sections, floor, wall, styles}, style='slim'){
+ const {profile,relief}=styles[style]
  // Each knot is [height, radius, dr/dz]. Cubic Hermite interpolation keeps the
  // shoulder tangent to the neck and gives the artwork a nearly straight belly.
  const rows=[]
@@ -39,7 +40,15 @@ export function vase({sections, floor, wall, profile}){
  rows.push(profile.at(-1))
  const ring=([z,r],offset)=>Array.from({length:sections},(_,i)=>{
   const a=2*Math.PI*i/sections
-  return [(r-offset)*Math.cos(a),(r-offset)*Math.sin(a),z]
+  let radius=r-offset
+  if(relief && !offset){
+   // A low ceramic diamond relief, smoothly faded out at the flat foot and rim.
+   const u=Math.min(1,z/relief.fade,(profile.at(-1)[0]-z)/relief.fade)
+   const b=2*Math.PI*z/relief.pitch
+   const q=Math.abs(Math.cos(relief.count*a)+Math.cos(b))/2
+   radius+=relief.amplitude*u*u*(3-2*u)*q
+  }
+  return [radius*Math.cos(a),radius*Math.sin(a),z]
  })
  const outer=rows.map(row=>ring(row,0))
  const inner=rows.filter(([z])=>z>=floor).reverse().map(row=>ring(row,wall))

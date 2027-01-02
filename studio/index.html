@@ -32,7 +32,7 @@
 <div class="row sub"><span data-i="check">本机处理 · 自动灰度</span><label><input type="checkbox" id="invert">反相</label></div>
 </section>
 <section id="models" data-panel="model"><h3 data-i="cube">模型<button id="uploadModel" class="model-upload" type="button" data-i="upload">上传模型</button></h3>
-<div id="templates" class="tabs"><button class="on"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2 5H26V23H2ZM5 8H23V20H5ZM6 18L11 13L15 17L18 14L22 18M18 11h1"/></svg>相框</button><button><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5 6Q14 0 23 6Q14 12 5 6V22Q14 28 23 22V6M6 19Q10 17 13 9M10 23Q16 19 19 9M17 24Q20 21 23 15"/></svg>旋纹笔筒</button><button><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M10 3Q14 1 18 3Q14 5 10 3C13 8 5 9 5 16Q5 22 8 25H20Q23 22 23 16C23 9 15 8 18 3M8 21Q6 15 11 11"/></svg>圆腹花瓶</button></div>
+<div id="templates" class="tabs"><button class="on"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2 5H26V23H2ZM5 8H23V20H5ZM6 18L11 13L15 17L18 14L22 18M18 11h1"/></svg>相框</button><button><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5 6Q14 0 23 6Q14 12 5 6V22Q14 28 23 22V6M6 19Q10 17 13 9M10 23Q16 19 19 9M17 24Q20 21 23 15"/></svg>旋纹笔筒</button><button><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M10 3Q14 1.4 18 3Q14 4.6 10 3C10 6 5 6 10 25Q14 26 18 25C23 6 18 6 18 3M10 8Q8.8 12 10.7 19"/></svg>花瓶</button></div>
 <div id="frameOptions" hidden><div class="frame-grid"><div><label for="length">照片长边</label><select id="length"><option>60 mm</option><option selected>120 mm</option><option>150 mm</option><option>180 mm</option></select></div>
 <div><label for="frameOrientation">相框打印方向</label>
 <select id="frameOrientation"><option value="original">原方向</option><option value="side">侧放 · 转 90°</option></select></div></div>
@@ -41,6 +41,7 @@
 <label id="braceOption" class="option" hidden><input type="checkbox" id="frame_braces">可拆支架</label>
 <small id="braceHelp" hidden>框高超过 150 mm。前后各伸出 16 mm，每片支架有六个细连接点，最上方紧靠支架顶缘。打印冷却后可沿连接处掰掉。</small></div>
 <label id="modelFile" class="upload"><input hidden type="file" id="model" aria-label="替换模型" accept=".stl,.obj,.3mf"><img id="thumb" alt=""><div><strong id="mn">立式相框.stl</strong><small id="dims">正在加载…</small></div><i data-i="replace"></i></label>
+<div id="vaseOptions" class="tabs" hidden><button data-shape="slim" class="on">素瓷长瓶</button><button data-shape="bloom">细颈花瓶</button><button data-shape="quilt">菱纹高瓶</button></div>
 <small id="presetInfo" hidden></small>
 <small id="suitability"></small>
 </section>

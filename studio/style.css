@@ -91,6 +91,8 @@ code{margin-left:auto;font:12px Consolas,monospace}
 #templates{gap:6px;background:none;padding:0;margin-bottom:13px}
 #templates button{flex-direction:column;gap:5px;border:1px solid var(--line);font-size:12px;padding:10px 1px}
 #templates svg{width:26px;height:26px}
+#vaseOptions{margin:0 0 9px}
+#vaseOptions button{font-size:12px;padding:9px 1px}
 .frame-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:9px;align-items:end}
 #frameOptions label{display:block;font-size:12px;font-weight:500;margin-bottom:5px}
 #frameOptions .option{display:flex;font-size:13px}
