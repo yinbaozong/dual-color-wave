@@ -27,7 +27,7 @@ def version_links(source):
 
 for path in assets.iterdir():
     if path.suffix in {".js", ".css", ".webp", ".svg"} or path.name.endswith("-LICENSE"):
-        if path.name in {"app.js", "browser-worker.js", "OrbitControls.js", "STLLoader.js"}:
+        if path.name in {"app.js", "workflow.js", "browser-worker.js", "OrbitControls.js", "STLLoader.js"}:
             (site / path.name).write_text(version_links(path.read_text(encoding="utf-8-sig")), encoding="utf-8")
         else:
             shutil.copy2(path, site)

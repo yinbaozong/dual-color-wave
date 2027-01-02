@@ -1,4 +1,32 @@
 const english = {
+  "在新标签页试用 60 mm 黑白灰度卡 ↗": "Try a 60 mm grayscale chart in a new tab ↗",
+  "实拍样张": "Real prints",
+  "查看打印设置": "Review print settings",
+  "工作台设置": "Studio settings",
+  "打印素材": "Print inputs",
+  "三维视图": "3D view",
+  "图像与表面": "Image and surface",
+  "换照片": "Change photo",
+  "图片": "Image",
+  "耗材": "Colors",
+  "纹理": "Texture",
+  "打印": "Print",
+  "本机处理 · 自动灰度": "Local · Auto grayscale",
+  "单指旋转 · 双指缩放或平移": "Drag to orbit · Pinch to zoom · Two fingers to pan",
+  "取消": "Cancel",
+  "处理进度": "Progress",
+  "卡通合照": "Cartoon",
+  "笔筒对比": "Pen cups",
+  "人像相框": "Portrait",
+  "环绕图案": "Wrap",
+  "放大细节": "Zoom in",
+  "放大实拍细节": "Magnify print details",
+  "从一张照片开始。选一个立式相框，替换照片，选好亮暗耗材，再导出 3MF。": "Start with a frame. Choose a photo, pick the light and dark filaments, then export a 3MF.",
+  "准备素材": "Choose your inputs",
+  "看懂预览": "Read the preview",
+  "切片前核对": "Before slicing",
+  "逐层换色需要相应的打印设备。先用 60 mm 灰度测试卡打样，按切片结果估算换料、冲刷量和用时。": "Use a printer that can change filament between layers. Start with a 60 mm test chart and check changes, purge material and time in the slicer.",
+  "使用通用格式时，两份 STL 要作为同一对象的两个零件一起导入，保留相对位置。": "For generic exports, load both STLs together as two parts of a single object. Keep their relative positions.",
   "相框打印方向": "Frame print orientation",
   "原方向": "Original",
   "侧放 · 转 90°": "Sideways · 90°",
@@ -23,7 +51,6 @@ const english = {
   "沿灰度连续起伏，不添加周期纹路。": "Continuous shading without a repeating ridge.",
   "宽棱": "Flutes",
   "斜纹": "Twill",
-  "棋盘": "Checks",
   "宽圆竖棱，适合花瓶和圆柱。": "Broad, rounded flutes for vases and cylinders.",
   "连续斜向凸纹，适合高笔筒。": "Continuous diagonal ridges for tall pen cups.",
   "方块交替凸起，适合大面积装饰。": "Alternating raised squares for large surfaces.",
@@ -84,7 +111,7 @@ const english = {
   "模型": "Model",
   "椭圆花瓶.stl": "Oval Vase.stl",
   "正在加载…": "Loading…",
-  "纹理图像": "Texture Image",
+  "纹理图像": "Image",
   "远山松林.png": "Pine Mountains.png",
   "自动灰度": "Auto grayscale",
   "反相": "Invert",
@@ -142,7 +169,6 @@ const english = {
   "平滑": "Smooth",
   "微凸": "Fine Ridge",
   "绒毛": "Fur",
-  "菱格": "Diamond",
   "菱格": "Diamond",
   "鱼鳞": "Scales",
   "珠点": "Pearls",
@@ -215,7 +241,7 @@ export function bindLanguage(button, onChange) {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const key = node.textContent.trim();
-    if (key in english) staticText.push([node, key]);
+    if (Object.hasOwn(english, key)) staticText.push([node, key]);
   }
   for (const element of document.querySelectorAll('[title], [aria-label]')) {
     for (const name of ['title', 'aria-label']) {

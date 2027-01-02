@@ -2,10 +2,13 @@ import {crowd,frame,penCup,target,vase} from './templates.js'
 import {paintSwatch} from './swatch.js'
 import * as T from 'three'
 import {bindLanguage, language, tr} from './language.js'
+import {bindWorkspace, localPhoto, printEstimate} from './workflow.js'
 import {OrbitControls} from './OrbitControls.js'
 import {STLLoader} from './STLLoader.js'
 const $=id=>document.getElementById(id), q=s=>document.querySelector(s)
 const icons={
+photos:'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M14 8h1',
+printer:'M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6zM18 11h1',
 cube:'M12 2 3 7v10l9 5 9-5V7L12 2M3 7l9 5 9-5M12 12v10',
 stack:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
 adjust:'M3 6h5m4 0h9M3 17h10m4 0h4M8 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
@@ -67,6 +70,7 @@ let styleIndex=1,options={},currentResult=null
 function hint(el,text){
  const box=$('hint')
  const showTip=()=>{
+  if(matchMedia('(hover:none)').matches)return
   const r=el.getBoundingClientRect()
   box.textContent=tr(text);box.hidden=false
   box.style.left=(r.left>245?r.left-235:Math.min(innerWidth-235,r.right+6))+'px'
@@ -197,18 +201,34 @@ function setProcesses(){
 const isStatic = !!document.querySelector('meta[name="static-studio"]')
 let worker, workerReady=false, startupTimer, workerSerial=0, onProgress=()=>{}
 const pending=new Map()
+const progress=$('loadState').querySelector('progress')
+function working(active,cancellable=false){
+ $('loadState').hidden=!active
+ $('cancelWork').hidden=!cancellable
+ $('tryPrint').disabled=active
+ $('save').setAttribute('aria-busy',String(active))
+ progress.removeAttribute('value')
+}
+$('cancelWork').onclick=()=>resetWorker(Error(tr('已取消，设置已保留。','Cancelled. Your settings are intact.')))
 function resetWorker(error){
  clearTimeout(startupTimer)
- worker?.terminate()
+ if(worker){
+  worker.onmessage=worker.onerror=worker.onmessageerror=null
+  worker.terminate()
+ }
  worker=null
  workerReady=false
+ // Generated files live in the worker. Do not link to stale meshes after a reset.
+ currentResult=null
+ $('mesh').disabled=true
+ if(mode===2)show(0)
  for(const task of pending.values())task.reject(error)
  pending.clear()
 }
 function browserTask(action,payload={},transfer=[]){
  if(!worker){
   worker=new Worker('./browser-worker.js')
-  startupTimer=setTimeout(()=>resetWorker(Error(tr('计算模块连接超时。请重试，或使用本地版导出。'))),45000)
+  startupTimer=setTimeout(()=>resetWorker(Error(tr('计算模块连接超时。请重试，或使用本地版导出。'))),120000)
   worker.onmessage=({data})=>{
    if(data.ready){
     clearTimeout(startupTimer)
@@ -232,6 +252,7 @@ function browserTask(action,payload={},transfer=[]){
  return new Promise((resolve,reject)=>{
   const id=++workerSerial
   pending.set(id,{resolve,reject})
+  if(action==='model'||action==='run')working(true,true)
   worker.postMessage({id,action,payload,language},transfer)
  })
 }
@@ -258,10 +279,12 @@ async function addDownload(parent,name,label,filename=name,automatic=false){
   link.href='#'
   link.onclick=async event=>{
    event.preventDefault()
-   const url=URL.createObjectURL(await outputBlob(name))
-   const download=document.createElement('a')
-   download.href=url;download.download=filename;download.click()
-   setTimeout(()=>URL.revokeObjectURL(url),30000)
+   try{
+    const url=URL.createObjectURL(await outputBlob(name))
+    const download=document.createElement('a')
+    download.href=url;download.download=filename;download.click()
+    setTimeout(()=>URL.revokeObjectURL(url),30000)
+   }catch(error){$('info').textContent=error.message}
   }
  }else link.href='/file?name='+name
  parent.append(link)
@@ -384,7 +407,7 @@ function setTheme(day){
  $('theme').title=tr('切换日夜模式','Toggle light / dark mode')
  $('theme').setAttribute('aria-label',$('theme').title)
  $('theme').setAttribute('aria-pressed',String(!day))
- grid.material.opacity=day?.34:.21
+ grid.material.opacity=day?.19:.16
 }
 let theme
 try{theme=localStorage.getItem('studioTheme')}catch{}
@@ -530,10 +553,14 @@ function addFrameBraces(frameModel,dimensions){
  }
 }
 function fit(){
- distance=Math.max(size.z*2.68,Math.hypot(size.x,size.y)*(template===frameTemplate?2.15:1.5)/camera.aspect)
- controls.target.set(0,0,size.z*.45)
+ // Reserve the space occupied by both floating toolbars, even in short viewports.
+ const height=view.clientHeight
+ const available=Math.max(.42,Math.min(.82,1-2*Math.max(q('.modes').offsetTop+q('.modes').offsetHeight,height-$('tools').offsetTop)/height))
+ const vertical=template===frameTemplate ? 1.82*size.z : 1.72*size.z+.8*size.y
+ distance=Math.max(size.z*2.68,vertical/available,Math.hypot(size.x,size.y)*(template===frameTemplate?2.15:1.5)/camera.aspect)
+ controls.target.set(0,0,size.z*.49)
  if(template===frameTemplate){controls.target.z=size.z*.5;camera.position.set(size.z>150&&$('frame_braces').checked?distance*.2:0,-distance,size.z*.5)}
- else camera.position.set(0,-distance*.97077,size.z*.45+distance*.24)
+ else camera.position.set(0,-distance*.97077,controls.target.z+distance*.24)
  controls.update();draw()
 }
 new ResizeObserver(()=>{camera.aspect=view.clientWidth/view.clientHeight;camera.updateProjectionMatrix();renderer.setSize(view.clientWidth,view.clientHeight);if(model)fit()}).observe(view)
@@ -541,7 +568,10 @@ controls.addEventListener('change',draw)
 function spin(){if(controls.autoRotate){controls.update();requestAnimationFrame(spin)}}
 function show(i){
  mode=i;model.visible=i!==2;actual.visible=i===2;uniforms.plain.value=i===1?1:0
- ;[...q('.modes').children].forEach((b,k)=>b.classList.toggle('on',i===k));draw()
+ ;[...q('.modes').children].forEach((b,k)=>{
+  b.classList.toggle('on',i===k);b.setAttribute('aria-pressed',String(i===k))
+ })
+ draw()
 }
 let lastSwatch='',lastPeak
 function updateSwatch(){
@@ -566,7 +596,8 @@ function updateSwatch(){
 function sync(){
  tuneLimits()
  version++
- $('mesh').disabled=true;$('info').textContent=''
+ $('mesh').disabled=true
+ if($('loadState').hidden)$('info').textContent=''
  for(const [id,,,,,,unit] of Object.values(fields).flat()){
   let el=$(id),v=+el.value
   if(el.type==='range'){
@@ -618,6 +649,9 @@ function updateLayerNote(layers = lastPreviewLayers){
   : tr('写入 3MF 工程。关闭自适应层高。','Written to the 3MF project. Disable adaptive layers.')
  $('changes').textContent=tr(`${layers} 层 · 首层 ${first} / 普通 ${regular} mm。`, `${layers} layers · first ${first} / regular ${regular} mm. `)+suffix
  warnings()
+ printEstimate(layers)
+ if(Number.isFinite(layers)&&layers>=2)$('changes').textContent+=tr(` 预计换色 ${layers-1} 次，实际以切片为准。`,` About ${layers-1} changes. Verify in your slicer.`)
+ else $('changes').textContent=tr('请检查首层和普通层高。','Check both layer heights.')
 }
 const frameTemplate=0, cupTemplate=1, vaseTemplate=2
 let sampleName='怪兽合照.png',template=vaseTemplate,chart=false,pitchChosen=false
@@ -671,6 +705,13 @@ function updateGuide(){
  $('frameInfo').textContent=tr('画芯','Print')+' '+(size.x-6).toFixed(1)+' × '+h.toFixed(1)+' mm · '+tr('边宽 3 mm · 板厚 3 mm · 框厚 4 mm')
  $('mapping').hidden=template===frameTemplate
  $('frameOptions').hidden=template!==frameTemplate
+ $('orientationHelp').hidden=!(sourceImage?.element.naturalHeight>sourceImage?.element.naturalWidth)
+ $('modelFile').hidden=template>=0
+ $('presetInfo').hidden=template<=0
+ $('presetInfo').textContent=tr('尺寸 ','Size ')+$('dims').textContent
+ for(const button of document.querySelectorAll('#templates button,#examples button,#pitch button,#style button,#mapping button')){
+  button.setAttribute('aria-pressed',String(button.matches('.on,.chosen')))
+ }
  const photo=template===frameTemplate
  $('speedNote').textContent=photo
   ?tr('相框限速 · 外墙 80、内墙 200、空驶 500 mm/s · 加速度上限 5000 mm/s²')
@@ -758,10 +799,21 @@ async function load(kind,file,preset=0){
  if(busy||kind==='model'&&!sourceImage)return
  busy=true;$('save').disabled=true
  try{
+ if(file){
+  const needsWorker=isStatic&&kind==='model'&&!/\.stl$/i.test(file.name)
+  $('info').textContent=needsWorker&&!workerReady?tr('正在启动导出模块…'):tr('正在加载…')
+  working(true)
+ }
  if(kind==='image'){
- let blob=file?await request('/image',file):preset===1?await target():preset===2?await landscape():await crowd()
+ const photo=file&&isStatic ? await localPhoto(file,Math.min(8192,renderer.capabilities.maxTextureSize)) : null
+ const blob=photo?.blob??(file?await request('/image',file):preset===1?await target():preset===2?await landscape():await crowd())
  const url=URL.createObjectURL(blob),img=new Image()
- img.src=url;await img.decode()
+ try{
+  img.src=url;await img.decode()
+  if(template===frameTemplate&&parseFloat($('length').value)*Math.min(img.width/img.height,img.height/img.width)<2)throw Error(tr('照片过窄，请裁剪后重试'))
+ }catch(error){URL.revokeObjectURL(url);throw error}
+ $('fileNote').hidden=!photo?.scaled
+  if(photo?.scaled)$('fileNote').textContent=tr('已缩小工作副本以节省内存。','Working copy resized to save memory.')
  URL.revokeObjectURL($('pic').src)
  if(chart&&preset!==1){$('gamma').value=defaultGamma;$('contrast').value=1.2}
  chart=preset===1
@@ -771,7 +823,7 @@ async function load(kind,file,preset=0){
  $('pixels').textContent=img.width+' × '+img.height+' px'
  sourceImage={element:img,blob}
  if(chart){$('gamma').value=1;$('contrast').value=1;$('invert').checked=false}
- if(template===frameTemplate){busy=false;return await load('model',null,frameTemplate)}
+ if(template===frameTemplate){busy=false;working(false);return await load('model',null,frameTemplate)}
  await useImage(false)
  }else{
  const nextTemplate=file?-1:preset
@@ -826,13 +878,14 @@ async function load(kind,file,preset=0){
  c.getContext('2d').drawImage(canvas,(canvas.width-w)/2,0,w,canvas.height,0,0,120,134)
  $('thumb').src=c.toDataURL();grid.visible=visible
  }
- sync()
+ working(false);sync()
  }catch(e){
   $('frameOrientation').value=frameSideways?'side':'original'
   $('info').textContent=tr('加载失败 · ')+e.message
  }
- finally{busy=false;$('save').disabled=!(imageBlob&&modelBlob)}
+ finally{working(false);busy=false;$('save').disabled=!(imageBlob&&modelBlob)}
 }
+bindWorkspace(i=>load('model',null,i))
 $('uploadModel').onclick=()=>$('model').click()
 for(let id of ['model','image']){
  let input=$(id)
@@ -871,8 +924,8 @@ tabs($('style'),i=>{
 })
 $('swap').onclick=()=>{let a=$('color1');[a.value,$('color2').value]=[$('color2').value,a.value];sync()}
 $('reset').onclick=()=>{for(let [k,,,,,v] of fields.uv)$(k).value=v;for(let k of ['flip_u','flip_v','invert'])$(k).checked=false;$('wrap_mode').value='single';$('mapping').children[template===frameTemplate?1:0].click()}
-$('example').onclick=()=>location.reload()
-$('help').onclick=()=>q('dialog').showModal()
+$('example').onclick=()=>location.assign(location.pathname)
+$('help').onclick=()=>$('guide').showModal()
 q('.full').onclick=()=>document.fullscreenElement?document.exitFullscreen():q('article').requestFullscreen()
 for(let b of $('tools').children)b.onclick=()=>{
  let k=b.dataset.i
@@ -919,13 +972,19 @@ $('save').onclick=async()=>{
  form.set('mapping',mapping?'planar':'cylindrical');form.set('planar_axis',mapping===2?'y':'x')
  form.set('min_amplitude','0')
  busy=true;$('save').disabled=true;info.textContent=tr('正在计算截面…')
+ working(true)
  try{
  let stats
  if(isStatic){
   if(!workerReady)info.textContent=tr('正在启动导出模块…')
   const model=await modelBlob.arrayBuffer(),image=await imageBlob.arrayBuffer()
   form.delete('model_file');form.delete('image_file')
-  onProgress=message=>info.textContent=translateProgress(message)
+  onProgress=message=>{
+   info.textContent=translateProgress(message)
+   const match=message.match(/截面 (\d+) \/ (\d+)/)
+   if(match){progress.max=+match[2];progress.value=+match[1]}
+   else progress.removeAttribute('value')
+  }
   stats=(await browserTask('run',{model,image,fields:Object.fromEntries(form)},[model,image])).result
  }else{
   let r=await (await fetch('/run',{method:'POST',body:form})).json()
@@ -938,12 +997,13 @@ $('save').onclick=async()=>{
   if(r.error)throw Error(r.error)
   stats=r.result
  }
+ working(true)
  const summary=document.createElement('span')
  summary.id='exportSummary'
  summary.dataset.outdated=String(version!==v)
  summary.textContent=exportSummary(stats,version!==v)
  info.replaceChildren(summary)
- await addDownload(info,'Wave.3mf','下载 3MF','Wave_L'+stats.params.layer_height+'_F'+stats.params.first_height+'.3mf',true)
+ await addDownload(info,'Wave.3mf','下载 3MF','Wave_L'+stats.params.layer_height+'_F'+stats.params.first_height+'.3mf',version===v)
  for(const key of Object.keys(stats.outputs))
   await addDownload(info,key+'.stl',key==='wave_white'?'亮色 STL':'暗色 STL')
  while(actual.children.length){let m=actual.children[0];actual.remove(m);m.geometry.dispose();m.material.dispose()}
@@ -956,7 +1016,7 @@ $('save').onclick=async()=>{
   info.append(relief)
  }
  }catch(e){info.textContent=e.message}
- finally{busy=false;$('save').disabled=false}
+ finally{working(false);busy=false;$('save').disabled=false;onProgress=()=>{}}
 }
 bindLanguage($('language'),()=>{
  setTheme(document.body.classList.contains('day'))
@@ -974,9 +1034,16 @@ bindLanguage($('language'),()=>{
   element.setAttribute('aria-description', tr(element.dataset.hint))
  for(const link of document.querySelectorAll('[data-translation]'))
   link.textContent=tr(link.dataset.translation)
+ for(const button of document.querySelectorAll('button[title]'))button.setAttribute('aria-label',button.title)
+ for(const editor of document.querySelectorAll('input.exact'))
+  editor.setAttribute('aria-label',editor.closest('.control').querySelector('label').textContent)
+ for(const id of ['galleryOpen','help','save'])$(id).setAttribute('aria-label',$(id).textContent.trim())
  $('documentation').href='https://github.com/yinbaozong/dual-color-wave/blob/main/'+(language==='en'?'README.en.md':'README.md')
 })
 await initProfiles()
-await load('image')
+const testCard=new URLSearchParams(location.search).get('sample')==='chart'
+if(testCard)$('length').value='60 mm'
+await load('image',null,testCard?1:0)
 await load('model')
+if(testCard)$('mono').click()
 

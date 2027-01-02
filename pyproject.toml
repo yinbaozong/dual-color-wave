@@ -48,4 +48,4 @@ py-modules = ["dual_color_wave", "wave_gui"]
 packages = ["studio"]
 
 [tool.setuptools.package-data]
-studio = ["*.js", "*.html", "*.css", "THREE-LICENSE"]
+studio = ["*.js", "*.html", "*.css", "*.svg", "*.webp", "*.json", "THREE-LICENSE", "EARCUT-LICENSE"]

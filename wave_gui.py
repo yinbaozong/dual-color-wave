@@ -161,7 +161,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         name = "index.html" if u.path == "/" else u.path[1:]
-        if name in {"index.html", "style.css", "app.js", "swatch.js", "templates.js", "language.js", "three.module.min.js", "STLLoader.js", "OrbitControls.js"}:
+        if name in {"print-crew.webp", "print-twins.webp", "print-portrait.webp", "print-cup.webp", "mark.svg"}:
+            self._send(200, (ROOT / name).read_bytes(),
+                       "image/svg+xml" if name.endswith(".svg") else "image/webp")
+            return
+        if name in {"index.html", "style.css", "app.js", "swatch.js", "templates.js", "language.js", "workflow.js", "three.module.min.js", "STLLoader.js", "OrbitControls.js"}:
             mime = "text/javascript" if name.endswith(".js") else mimetypes.guess_type(name)[0]
             self._send(200, (ROOT/name).read_bytes(), mime + "; charset=utf-8")
             return
